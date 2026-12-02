@@ -320,7 +320,8 @@ function M:relayout(L)
 	end
 end
 
--- Vehicles that can leave right now: their arrow disc breathes on the 3D roof
+-- Vehicles that can leave right now: their arrow disc breathes brightly on the 3D roof;
+-- blocked buses keep a dimmer roof arrow so free moves pop out at a glance.
 function M:mark_free()
 	local free_now = {}
 	for _, id in ipairs(rules.free_buses(self.st)) do free_now[id] = true end
@@ -333,8 +334,12 @@ function M:mark_free()
 			local a = v.roof_scale
 			go.cancel_animations(roof, "scale")
 			go.set(roof, "scale", vmath.vector3(a, a, 1))
+			if not bus.hidden then
+				local tint = free and palette.WHITE or vmath.vector4(0.86, 0.90, 0.96, 0.58)
+				go.set(roof, "tint", tint)
+			end
 			if free then
-				go.animate(roof, "scale", go.PLAYBACK_LOOP_PINGPONG, vmath.vector3(a * 1.20, a * 1.20, 1), go.EASING_INOUTSINE, 0.45)
+				go.animate(roof, "scale", go.PLAYBACK_LOOP_PINGPONG, vmath.vector3(a * 1.24, a * 1.24, 1), go.EASING_INOUTSINE, 0.42)
 			end
 		end
 	end
@@ -386,8 +391,8 @@ function M:pick_bay(sx, sy)
 	end
 end
 
-local SPEED = 22
-local MIN_TIME, MAX_TIME = 0.5, 1.35
+local SPEED = 26
+local MIN_TIME, MAX_TIME = 0.40, 1.05
 
 function M:route(id, bay)
 	local bus, L = self.st.buses[id], self.L
@@ -442,7 +447,7 @@ local function depart(self, id, time)
 	start_mover(self, id, { kind = "depart", v = v, bus = bus, side = side,
 		p0 = { x = p.x, y = p.y }, p1 = { x = p.x, y = road_y },
 		exit_x = side > 0 and (L.w + L.unit * 8) or (-L.unit * 8), p1_y = road_y,
-		time = math.max(0.7, time or 0.64), t = 0, phase = 1, leaving = true })
+		time = math.max(0.58, time or 0.58), t = 0, phase = 1, leaving = true })
 	go.cancel_animations(v.root, "position")
 	go.set_position(vmath.vector3(p.x, p.y, Z_GROUND), v.root)
 	go.set(v.body, "euler.z", 90)
@@ -628,7 +633,7 @@ function M:on_event(ev)
 	elseif t == "full" then
 		juice.flash(url(self.buses[id].mesh, "model"), palette.of(self.st.buses[id].color))
 	elseif t == "depart" then
-		depart(self, id, ev.time * 2.0)
+		depart(self, id, ev.time * 1.7)
 		self.buses[id] = nil
 		audio.play("depart")
 	elseif t == "bay_unlocked" then

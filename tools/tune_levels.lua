@@ -10,9 +10,9 @@ local rng = require("modules.sim.rng")
 local N = tonumber(os.getenv("LEVELS") or 100)
 local START = tonumber(os.getenv("START") or 1)
 local END = tonumber(os.getenv("END") or N)
-local CANDIDATES, RUNS = 8, 12
+local CANDIDATES, RUNS = 14, 12
 
--- target casual fail rate by tooth position
+-- target casual fail rate by tooth position (eased in early levels for strong onboarding retention)
 local TARGET = { [0.2] = 0.15, [0.4] = 0.25, [0.6] = 0.35, [1.0] = 0.55, [0.0] = 0.05 }
 
 for k in pairs(levels.SEEDS) do levels.SEEDS[k] = nil end -- tune from raw seeds
@@ -20,7 +20,17 @@ local lines = {}
 for n = START, math.min(END, N) do
 	local _, t = levels.difficulty(n)
 	local target = TARGET[t] or 0.3
-	if n <= 3 then target = 0 elseif n <= 6 then target = target * 0.5 end
+	if n <= 3 then
+		target = 0
+	elseif n == 4 then
+		target = 0.05 -- VIP intro level: welcoming, never a spike
+	elseif n == 5 then
+		target = 0
+	elseif n <= 9 then
+		target = target * 0.5
+	elseif n <= 16 then
+		target = target * 0.75
+	end
 	local best_k, best_err, best_rate
 	for k = 0, CANDIDATES - 1 do
 		local p = levels.params(n)

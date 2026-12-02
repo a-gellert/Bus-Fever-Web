@@ -16,20 +16,20 @@ M.SIZES = {
 
 -- Waiting row
 M.BAYS_OPEN = 4
-M.BAYS_LOCKED = 3         -- unlocked per level by a rewarded ad / coins
+M.BAYS_LOCKED = 2         -- unlocked per level by a rewarded ad / coins
 M.HAS_VIP_BAY = true
 
 -- Coins (earned per level, spent on booster refills and "+" spots)
-M.COIN_REWARD = 20
-M.COIN_BOOSTER = 80
+M.COIN_REWARD = 25
+M.COIN_BOOSTER = 60
 
 -- Timing (seconds) — the sim owns time, the view only animates towards it
-M.DRIVE_TIME = 0.45       -- lot -> bay
-M.TELEPORT_TIME = 0.30    -- VIP booster
-M.BOARD_RATE = 13         -- passengers per second ("machine-gun" boarding)
-M.DEPART_DELAY = 0.15     -- full bus waits, then leaves
-M.DEPART_TIME = 0.40
-M.NEXT_LEVEL_DELAY = 1.0  -- banner + confetti, then auto-advance
+M.DRIVE_TIME = 0.40       -- lot -> bay
+M.TELEPORT_TIME = 0.28    -- VIP booster
+M.BOARD_RATE = 15         -- passengers per second ("machine-gun" boarding)
+M.DEPART_DELAY = 0.12     -- full bus waits, then leaves
+M.DEPART_TIME = 0.38
+M.NEXT_LEVEL_DELAY = 1.1  -- banner + confetti, then auto-advance
 
 -- Boosters: level from which each one unlocks, and free starting stock
 M.BOOSTERS = {

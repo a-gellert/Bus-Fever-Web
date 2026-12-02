@@ -97,21 +97,23 @@ function M:relayout(L)
 end
 
 function M:set_coins(n)
+	local prev = self.coin_value
 	self.coin_value = n or 0
 	local L = self.L
 	local hs = L.restart_size
-	local w = math.min(L.header.w * 0.48, hs * 4.2) * 0.8
 	local s = hs * 0.36
-	local cx = L.title_pos.x + w * 0.5 + hs * 0.82
-	local y = L.title_pos.y - hs * 0.62
-	tile.set(self.coin_bg, { x = cx + hs * 0.25, y = y, w = hs * 1.45, h = hs * 0.50, tint = palette.WHITE })
-	tile.set(self.coin, { x = cx - hs * 0.22, y = y, w = s, h = s, tint = palette.WHITE })
+	local pill_w = hs * 1.48
+	local cx = L.restart_pos.x - pill_w * 0.5 + hs * 0.42
+	local y = L.title_pos.y - hs * 0.78
+	tile.set(self.coin_bg, { x = cx, y = y, w = pill_w, h = hs * 0.50, tint = palette.WHITE })
+	tile.set(self.coin, { x = cx - pill_w * 0.28, y = y, w = s, h = s, tint = palette.WHITE })
 	local text = self.coin_value > 999 and "999" or tostring(self.coin_value)
-	tile.set(self.coin_txt, { x = cx + hs * 0.42, y = y, text = text, text_px = hs * 0.28, text_color = palette.CREAM })
+	tile.set(self.coin_txt, { x = cx + pill_w * 0.14, y = y, text = text, text_px = hs * 0.28, text_color = palette.CREAM })
 	local visible = not self.popup
 	tile.show(self.coin_bg, visible)
 	tile.show(self.coin, visible)
 	tile.show(self.coin_txt, visible)
+	if visible and prev and self.coin_value > prev then juice.pop(self.coin_bg.id, 1) end
 end
 
 function M:set_progress(f)
@@ -119,12 +121,13 @@ function M:set_progress(f)
 	local L = self.L
 	local hs = L.restart_size
 	local w = math.min(L.header.w * 0.48, hs * 4.2) * 0.78
-	local h = math.max(8, hs * 0.20)
-	local y = L.title_pos.y - hs * 0.62
+	local h = math.max(9, hs * 0.22)
+	local y = L.title_pos.y - hs * 0.64
 	tile.set(self.bar_bg, { x = L.title_pos.x, y = y, w = w, h = h, tint = palette.hex("334155", 0.85) })
 	local fw = math.max(h, w * self.progress)
 	tile.set(self.bar, { x = L.title_pos.x - w * 0.5 + fw * 0.5, y = y, w = fw, h = h, tint = palette.GOLD })
-	tile.show(self.bar, self.progress > 0)
+	tile.show(self.bar_bg, not self.popup)
+	tile.show(self.bar, not self.popup and self.progress > 0)
 end
 
 function M:ripple(x, y)
@@ -271,9 +274,36 @@ function M:relayout_labels()
 	tile.show(self.coin_bg, false)
 	tile.show(self.coin, false)
 	tile.show(self.coin_txt, false)
+	tile.show(self.bar_bg, false)
+	tile.show(self.bar, false)
 end
 
 function M:is_modal() return self.popup ~= nil end
+
+function M:pulse_booster(name, on)
+	local b = self.buttons[name]
+	if not b then return end
+	if on then
+		juice.pulse(b.bg.id, 0.08, 0.5)
+	else
+		go.cancel_animations(b.bg.id, "scale")
+		go.set_scale(1, b.bg.id)
+	end
+end
+
+function M:toast(text, x, y, color)
+	local L = self.L
+	local px = math.max(18, math.min(L.w * 0.055, 28))
+	local t = tile.new(0.90, nil, "hud")
+	tile.set(t, { x = x, y = y, text = text, text_px = px, text_color = color or palette.CREAM })
+	juice.pop(t.id, 1)
+	go.animate(t.id, "position.y", go.PLAYBACK_ONCE_FORWARD, y + px * 1.4, go.EASING_OUTQUAD, 0.95)
+	timer.delay(0.75, false, function()
+		if t.alive == false or not go.exists(t.id) then return end
+		go.animate(t.id, "scale", go.PLAYBACK_ONCE_FORWARD, vmath.vector3(0.01, 0.01, 1), go.EASING_INBACK, 0.22, 0,
+			function() tile.delete(t) end)
+	end)
+end
 
 function M:point(x, y)
 	if not x then
@@ -281,20 +311,21 @@ function M:point(x, y)
 		tile.show(self.hand, false)
 		return
 	end
-	local s = math.max(44, self.L.unit and self.L.unit * 2.2 or 60)
+	local s = math.max(38, self.L.unit and self.L.unit * 1.75 or 50)
 	local first = not self.hand_target
 	self.hand_target = { x = x, y = y }
 	tile.show(self.hand, true)
-	tile.set(self.hand, { x = x + s * 0.1, y = y - s * 0.45, w = s, h = s, tint = palette.WHITE })
+	tile.set(self.hand, { x = x + s * 0.24, y = y - s * 0.52, w = s, h = s, tint = palette.WHITE })
 	if first then juice.pulse(self.hand.id, 0.12, 0.45) end
 end
 
 function M:banner(text, color)
 	local L = self.L
 	local t = tile.new(0.88, nil, "hud")
-	tile.set(t, { x = L.w * 0.5, y = L.h * 0.55, text = text, text_px = math.min(L.w * 0.1, 64), text_color = color or palette.GOLD })
+	tile.set(t, { x = L.w * 0.5, y = L.h * 0.55, text = text, text_px = math.min(L.w * 0.085, 56), text_color = color or palette.GOLD })
 	juice.pop(t.id, 1)
-	timer.delay(1.1, false, function()
+	timer.delay(1.2, false, function()
+		if t.alive == false or not go.exists(t.id) then return end
 		go.animate(t.id, "scale", go.PLAYBACK_ONCE_FORWARD, vmath.vector3(0.01, 0.01, 1), go.EASING_INBACK, 0.3, 0,
 			function() tile.delete(t) end)
 	end)

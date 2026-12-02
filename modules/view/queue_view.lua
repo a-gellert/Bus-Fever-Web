@@ -42,7 +42,8 @@ end
 
 function M:relayout(L)
 	self.L = L
-	self.path = path_loop.in_rect(self.shape, L.loop)
+	local eff_shape = (self.shape == "u" and #self.st.queue <= 34) and "u_compact" or self.shape
+	self.path = path_loop.in_rect(eff_shape, L.loop)
 	self.lanes = 3
 	local max_ribbon = L.loop.h * 0.28
 	self.size = math.max(12, math.min(L.loop.w * 0.044, max_ribbon / (self.lanes + 0.6)))
@@ -61,18 +62,18 @@ function M:relayout(L)
 	self.tints = {}
 	build_track(self)
 	local c = L.loop
-	local cp = path_loop.COUNTER_POS[self.shape] or { 0.5, 0.52 }
+	local cp = path_loop.COUNTER_POS[eff_shape] or { 0.5, 0.52 }
 	tile.set(self.counter, { x = c.x + c.w * cp[1], y = c.y + c.h * cp[2], z = self.size * 1.8, text = "",
 		text_px = math.max(14, c.h * (L.w <= 400 and 0.1 or 0.12)), text_color = palette.CREAM })
 	self.parked = {}
 	local hx, hy, ha = self.path:at(0)
-	local nx, ny = -math.sin(ha), math.cos(ha)
-	local ss = math.max(32, self.size * 3.0)
-	local stop_x = hx + nx * self.width * 0.72
-	local stop_y = hy + ny * self.width * 0.72
+	local ss = math.max(28, self.size * 2.4)
+	-- Stand cleanly just ahead of the queue head so the STOP sign never overlaps front passengers
+	local stop_x = hx + math.cos(ha) * self.width * 0.62
+	local stop_y = hy + math.sin(ha) * self.width * 0.35 + self.size * 0.35
 	stop_x = math.max(c.x + ss * 0.5, math.min(c.x + c.w - ss * 0.5, stop_x))
 	stop_y = math.max(c.y + ss * 0.5, math.min(c.y + c.h - ss * 0.5, stop_y))
-	tile.set(self.stop, { x = stop_x, y = stop_y, z = self.size * 1.3, w = ss * 0.75, h = ss, tint = palette.WHITE })
+	tile.set(self.stop, { x = stop_x, y = stop_y, z = self.size * 0.55, w = ss * 0.75, h = ss, tint = palette.WHITE })
 	self.counter_value = nil
 end
 

@@ -16,12 +16,12 @@ M.SEEDS = ok_seeds and seeds or {}
 -- 0..1 inside a 5-level tooth: 3 rising, 4 = peak, 5 = breather
 local TOOTH = { 0.2, 0.4, 0.6, 1.0, 0.0 }
 
--- Gentle first levels (window 1 = no colour mixing in the queue for 1..3)
+-- Gentle, well-paced first levels: tight lots with real blockers, smooth ramp into window=2 and VIP
 local INTRO = {
-	{ count = 7, colors = 3 },
-	{ count = 9, colors = 3 },
-	{ count = 12, colors = 3 },
-	{ count = 15, colors = 4 },
+	{ count = 8,  colors = 3, window = 1, lot = { w = 7,  h = 8  }, size_weights = { s = 5, m = 3, l = 0 } },
+	{ count = 10, colors = 3, window = 2, lot = { w = 8,  h = 10 }, size_weights = { s = 4, m = 4, l = 0 } },
+	{ count = 11, colors = 4, window = 2, lot = { w = 9,  h = 11 }, size_weights = { s = 3, m = 4, l = 1 } },
+	{ count = 12, colors = 4, window = 2, lot = { w = 10, h = 12 }, size_weights = { s = 3, m = 4, l = 2 } },
 }
 
 -- 7 long, so shapes don't line up with the 5-level tooth
@@ -46,32 +46,30 @@ function M.params(n)
 	local p = {
 		seed = 1000 + n * 7717 + (M.SEEDS[n] or 0),
 		template = n <= 3 and "grid" or SHAPES[(n - 1) % #SHAPES + 1],
-		count = math.min(MAX_COUNT, math.floor(12 + t * 15 + base * 10)),
-		colors = math.min(9, math.floor(3 + t * 3.0 + base * 2)),
+		count = math.min(MAX_COUNT, math.floor(11 + t * 11 + base * 15)),
+		colors = math.min(9, math.floor(3 + t * 2.5 + base * 2.5)),
 		window = wide and 3 or 2,
-		hidden = (n >= 10) and (0.03 + t * 0.10) or 0,
-		garages = (n >= 15 and t >= 0.6) and ((n >= 25 and peak) and 2 or 1) or 0,
-		garage_depth = n >= 40 and 4 or 3,
-		belt_garages = n >= 42,
-		turners = (n >= 32 and t >= 0.6) and 0.05 or 0,
-		max_turners = n >= 45 and 2 or 1,
-		barriers = (n >= 20 and t >= 0.4) and ((n >= 60 and t >= 0.6) and 2 or 1) or 0,
+		hidden = (n >= 6) and (0.04 + t * 0.10) or 0,
+		garages = (n >= 10 and (n == 10 or t >= 0.6)) and ((n >= 24 and peak) and 2 or 1) or 0,
+		garage_depth = n >= 35 and 4 or 3,
+		belt_garages = n >= 20,
+		turners = (n >= 16 and t >= 0.6) and 0.05 or 0,
+		max_turners = n >= 30 and 2 or 1,
+		barriers = (n >= 8 and (n == 8 or t >= 0.4)) and ((n >= 45 and t >= 0.6) and 2 or 1) or 0,
 		bays = {
 			open = config.BAYS_OPEN + (wide and 1 or 0),
-			locked = config.BAYS_LOCKED,
+			locked = n <= 3 and 1 or config.BAYS_LOCKED,
 			vip = M.unlocked_vip(n),
 		},
 	}
 	if wide then p.colors = math.max(p.colors, 6) end
 	local intro = INTRO[n]
 	if intro then
-		p.count, p.colors = intro.count, intro.colors
-		p.window = n <= 3 and 1 or 2
+		p.count, p.colors, p.window = intro.count, intro.colors, intro.window
 		p.hidden, p.turners, p.barriers, p.garages = 0, 0, 0, 0
-	end
-	-- smaller lot for small levels: bigger, friendlier vehicles on screen
-	if p.count <= 10 then
-		p.lot = { w = 9, h = 11 }
+		p.lot = intro.lot
+	elseif p.count <= 10 then
+		p.lot = { w = 8, h = 10 }
 	elseif p.count <= 17 then
 		p.lot = { w = 11, h = 14 }
 	elseif p.count <= 30 then
@@ -79,11 +77,11 @@ function M.params(n)
 	else
 		p.lot = { w = 15, h = 20 }
 	end
-	-- long party buses from the middle of the campaign; limo-sized only on big lots
+	-- long party buses from level 12; limo-sized only on big lots
 	p.size_weights = { s = 3, m = 4, l = 2 }
-	if p.lot.w >= 11 and n >= 18 then p.size_weights.xl = 1.2 end
-	if p.lot.w >= 15 and n >= 36 then p.size_weights.limo = 0.5 end
-	if intro then p.size_weights = { s = 3, m = 4, l = 2 } end
+	if p.lot.w >= 11 and n >= 12 then p.size_weights.xl = 1.1 end
+	if p.lot.w >= 15 and n >= 28 then p.size_weights.limo = 0.5 end
+	if intro then p.size_weights = intro.size_weights end
 	return p
 end
 

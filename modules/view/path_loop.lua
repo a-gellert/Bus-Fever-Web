@@ -68,6 +68,15 @@ M.SHAPES = {
 		p[#p + 1] = { 0.50, 0.08 }
 		return p
 	end,
+	-- 1b. Compact arch for short intro queues so the sidewalk stays lively and full
+	u_compact = function(w, h)
+		local p = { { 0.32, 0.56 } }
+		arc(p, 0.58, 0.56, 0.26, 0.26, math.pi, 0, 24)
+		p[#p + 1] = { 0.84, 0.35 }
+		arc(p, 0.67, 0.35, 0.17, 0.22, 0, -math.pi * 0.5, 16)
+		p[#p + 1] = { 0.50, 0.08 }
+		return p
+	end,
 	-- 2. Grand stadium roundabout: circling all the way around the field into the stop
 	loop = function(w, h)
 		local p = { { 0.55, 0.24 }, { 0.76, 0.24 } }
@@ -130,6 +139,7 @@ M.SHAPES = {
 -- Open grass pocket inside each shape for the "N LEFT" counter
 M.COUNTER_POS = {
 	u         = { 0.50, 0.50 },
+	u_compact = { 0.52, 0.46 },
 	loop      = { 0.50, 0.56 },
 	butterfly = { 0.50, 0.95 },
 	figure8   = { 0.50, 0.95 },
