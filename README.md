@@ -47,6 +47,7 @@ The bundle output must be outside `build/`. Test it with `tools/web_smoke.js`: i
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): modules, data flow, decisions
 - [docs/RELEASE.md](docs/RELEASE.md): Poki submission checklist and status
+- [docs/YANDEX.md](docs/YANDEX.md): Yandex Games store card texts (ru, en, tr, de, es)
 - [AGENTS.md](AGENTS.md): rules for coding agents
 
 ## Credits
