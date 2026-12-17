@@ -1,14 +1,17 @@
-# Release checklist (Poki)
+# Release checklist (Playgama Bridge / Yandex Games)
 
-Status 2026-11-22: MVP + party mechanics. Checked headlessly; no real-device test yet.
+Status 2026-12-17: Playgama Bridge v2.5.0 integrated (Yandex Games first). Checked headlessly on the release HTML5 bundle; no real-device/Yandex sandbox test yet.
 
 ## Done
 
-- [x] Poki SDK through `modules/platform/ads.lua` only, extension pinned to 4.1.0
-- [x] `gameplay_start` on the first board tap; `gameplay_stop` on win, on Out of Spots and before every ad
-- [x] Interstitial only between levels, from level 5, at most once per 150 s; a rewarded video counts as the break
-- [x] Rewarded only on the player's request: "+" bays (with a confirm popup), boosters at 0 stock, rescue options; no ad overlap
-- [x] Audio muted during ads
+- [x] Playgama Bridge (`playgama/bridge-defold` v2.5.0) through `modules/platform/` only (`ads.lua`, `save.lua`, `bridge.lua`), HTML5 shell `/bridge/engine_template.html`, `bundle_resources = /res`
+- [x] `res/web/playgama-bridge-config.json` ships next to `index.html`, preconfigured for `platforms.yandex`
+- [x] `game_ready` on the first playable frame; `gameplay_start` on the first board tap; `gameplay_stop` on win, on Out of Spots and before every ad; `level_started/completed/failed` messages
+- [x] Interstitial only between levels, from level 5; the 150 s gap is given to Bridge and also enforced as a break gate; a rewarded video counts as the break
+- [x] Rewarded only on the player's request: "+" bays (with a confirm popup), boosters at 0 stock, rescue options; reward granted only on the `rewarded` state; no ad overlap; ad buttons hidden when the platform reports rewarded unsupported
+- [x] Platform pause and audio state events pause the game/mute audio; initial `platform.is_audio_enabled()` checked; player mute persisted
+- [x] Progress saved and loaded only through Bridge Storage (`progress` key, async restore before gameplay), old-save validation kept; no `sys.save`/localStorage in game code
+- [x] Telemetry through `bridge.analytics.send` (`ads.measure`: level restarted, booster/rescue used, coins earned; life-cycle events via platform messages). On Yandex `sendAnalyticsEvents` is off in the config like in Playgama's sample, so the game makes no external Playgama analytics call there; flip it on if Yandex CSP allows the host
 - [x] Zero-friction start: level 1 opens directly, with a tutorial hand on the right bus
 - [x] Levels 1–3 can't be lost; levels 1–6 have one free rescue
 - [x] Every campaign level is solvable without boosters, also for a fast real-time player (`tests/test_replay.lua`)
@@ -18,18 +21,21 @@ Status 2026-11-22: MVP + party mechanics. Checked headlessly; no real-device tes
 - [x] Filled buses reverse out of the waiting spot, turn onto the road and leave sideways
 - [x] One shared bus scale in the waiting row: short buses are not stretched to fill a slot
 - [x] Coins for level wins; booster refills, extra spots and "clear spots" for coins or a rewarded video
-- [x] Own name, palette, font and UI (Poki "inspired, not imitated")
-- [x] Bundle: about 1.7 MB gzipped / 3.3 MB raw for the browser (single-threaded wasm)
-- [x] Headless smoke on the HTML5 build: no console errors, autoplay clears levels (`tools/web_smoke.js`)
-- [x] Licenses: Lilita One (OFL, `assets/fonts/OFL.txt`); all other art and audio generated in-repo
+- [x] Own name, palette, font and UI ("inspired, not imitated")
+- [x] Bundle without pthread files: about 1.9 MB gzipped / 4.2 MB raw including the 400 KB Playgama bridge script
+- [x] Headless smoke on the release HTML5 build: no console errors, autoplay clears levels (`tools/web_smoke.js` mirrors SDK lifecycle messages)
+- [x] Licenses: Lilita One (OFL, `assets/fonts/OFL.txt`); Bridge is MIT; all other art and audio generated in-repo
 
 ## Before upload
 
-- [ ] Final name: "Park & Pop" is a working title. Check that it is free on Poki and in the stores.
+- [ ] Create/link the game in the Yandex Games console (and Playgama developer console if publishing through Playgama). `playgama-bridge-config.json` needs no Yandex app id; keep `useSignedData` false unless server verification is added.
+- [ ] Test in the Yandex Games sandbox / Playgama Bridge DevTools: LoadingAPI `game_ready` hides the loader, real fullscreen and rewarded ads, reward only after the rewarded state, Yandex pause/audio toggles, cloud save survives a reload, authorized and guest players.
+- [ ] Localization: all in-game text is English only; Playgama requires reading `platform.language` as the language source, so add RU/EN strings if the Yandex audience/moderation needs it.
+- [ ] Final name: "Park & Pop" is a working title. Check that it is free on Yandex Games and in the stores.
 - [ ] Hand-made 512/628 px icon. `docs/store/thumb_*.png` are gameplay crops that can stand in.
-- [ ] Release bundle: `--variant release` (see README). Upload the folder that holds `index.html`.
-- [ ] Test on a real phone (touch, high-DPI, audio unlock) in the Poki Inspector.
-- [ ] Player Fit Test, then tune `modules/meta/levels.lua` with real fail rates. Telemetry: `ads.measure` level start/complete/stuck/restart, booster and rescue use.
+- [ ] Release bundle: `--variant release --architectures wasm-web` (see README). Upload a zip whose root holds `index.html` and `playgama-bridge-config.json` (contents of the `ParkPop` bundle folder, no wrapper folder).
+- [ ] Test on a real phone (touch, high-DPI, audio unlock) inside Yandex Games.
+- [ ] Player Fit Test, then tune `modules/meta/levels.lua` with real fail rates. Telemetry: `ads.measure` events (level restarted, booster/rescue used, coins earned) and platform life-cycle messages.
 
 ## Store material
 

@@ -8,6 +8,7 @@ write_log_file = 0
 minimum_log_level = 1
 compress_archive = 1
 dependencies_metadata = 0
+bundle_resources = /res
 title_as_file_name = ParkPop
 
 [display]
@@ -193,7 +194,7 @@ localizations = en
 [html5]
 custom_heap_size = 0
 heap_size = 256
-htmlfile = /builtins/manifests/web/engine_template.html
+htmlfile = /bridge/engine_template.html
 cssfile = /builtins/manifests/web/light_theme.css
 archive_location_prefix = archive
 archive_location_suffix = 

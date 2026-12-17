@@ -38,9 +38,9 @@ M.BOOSTERS = {
 	jumble = { unlock_level = 13, start = 1 },
 }
 
--- Ads
+-- Ads (Playgama Bridge decides the real frequency; these are the game's own limits)
 M.INTERSTITIAL_FROM_LEVEL = 5
-M.INTERSTITIAL_MIN_GAP = 150  -- seconds between commercial breaks
+M.INTERSTITIAL_MIN_GAP = 150  -- seconds between ad breaks
 
 -- Passenger loop view
 M.PASSENGER_SPACING = 0.022   -- fraction of loop length between two passengers

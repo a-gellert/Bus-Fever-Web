@@ -20,25 +20,27 @@ local function int(v, min)
 end
 
 -- Any old or damaged save becomes a valid one: unknown fields dropped, bad values defaulted.
-function M.load()
-	local raw = save.load()
-	local d = defaults()
-	if type(raw) == "table" then
-		d.level = int(raw.level, 1) or d.level
-		d.coins = int(raw.coins, 0) or d.coins
-		d.tutorial = raw.tutorial == true
-		d.muted = raw.muted == true
-		if type(raw.seen) == "table" then
-			for name in pairs(config.BOOSTERS) do d.seen[name] = raw.seen[name] == true end
-		end
-		if type(raw.boosters) == "table" then
-			for name in pairs(d.boosters) do
-				d.boosters[name] = int(raw.boosters[name], 0) or d.boosters[name]
+-- Async: on_loaded() is called once the saved state is restored (storage is async on web portals).
+function M.load(on_loaded)
+	save.load(function(raw)
+		local d = defaults()
+		if type(raw) == "table" then
+			d.level = int(raw.level, 1) or d.level
+			d.coins = int(raw.coins, 0) or d.coins
+			d.tutorial = raw.tutorial == true
+			d.muted = raw.muted == true
+			if type(raw.seen) == "table" then
+				for name in pairs(config.BOOSTERS) do d.seen[name] = raw.seen[name] == true end
+			end
+			if type(raw.boosters) == "table" then
+				for name in pairs(d.boosters) do
+					d.boosters[name] = int(raw.boosters[name], 0) or d.boosters[name]
+				end
 			end
 		end
-	end
-	data = d
-	return data
+		data = d
+		if on_loaded then on_loaded() end
+	end)
 end
 
 function M.flush() save.save(data) end

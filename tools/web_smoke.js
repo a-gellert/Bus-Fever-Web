@@ -47,6 +47,24 @@ function serve(dir) {
       // engine arguments from ?arg=... (Defold reads CUSTOM_PARAMETERS.engine_arguments)
       body = body.toString().replace('// From here you can configure game startup parameters',
         'CUSTOM_PARAMETERS.engine_arguments = CUSTOM_PARAMETERS.engine_arguments.concat(new URLSearchParams(location.search).getAll("arg"));\n// From here you can configure game startup parameters');
+      // Release HTML5 builds don't forward Lua print() to the browser console: mirror the game's
+      // platform life-cycle messages from the portal SDK event bus into [game] console lines.
+      body = body.replace('</body>', `<script>
+(function () {
+  var hooked = false;
+  var timer = setInterval(function () {
+    var b = window.bridge || window.playgamaBridge;
+    if (!b || hooked || typeof b.on !== 'function') return;
+    hooked = true;
+    clearInterval(timer);
+    b.on('platform_message_sent', function (msg) {
+      if (msg === 'game_ready') console.log('[game] ready');
+      else if (msg === 'level_completed') console.log('[game] level_complete');
+      else if (msg === 'level_failed') console.log('[game] level_failed');
+    });
+  }, 5);
+})();
+</script></body>`);
     }
     res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream' });
     res.end(body);
@@ -92,8 +110,8 @@ function serve(dir) {
     await new Promise((r) => setTimeout(r, Math.max(0, sc.wait * 1000 - (Date.now() - t0))));
     await page.screenshot({ path: path.join(out, `${sc.name}.png`) });
     const cleared = game.filter((g) => g.startsWith('level_complete')).length;
-    // the Poki SDK can't reach its servers from a local page: ignore its network noise
-    const real = errors.filter((e) => !/poki|Failed to load resource|net::ERR/i.test(e));
+    // the portal SDK can't reach its servers from a local page: ignore its network noise
+    const real = errors.filter((e) => !/yandex|playgama|Failed to load resource|net::ERR/i.test(e));
     const ok = real.length === 0 && cleared >= (sc.minLevels || 0);
     if (!ok) failed++;
     console.log(`${ok ? 'ok  ' : 'FAIL'} ${sc.name.padEnd(24)} levels cleared ${cleared}` +

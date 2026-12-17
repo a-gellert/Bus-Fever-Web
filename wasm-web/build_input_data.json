@@ -1,6 +1,6 @@
 {
   "project_git" : {
-    "sha1" : "ab03c344dc4c366f930938c7e3df04da4aa19248",
+    "sha1" : "4629fdc876d476aca9acb32b3b981c76a8f3eb38",
     "origin" : "https://github.com/a-gellert/Bus-Fever-Web.git",
     "branch" : "master"
   },
@@ -11,8 +11,8 @@
   },
   "defold_sdk" : "ee283d4dad9fa451dd6399d83602e1dc25133681",
   "dependencies" : [ {
-    "url" : "https://github.com/defold/extension-poki-sdk/archive/refs/tags/4.1.0.zip",
-    "commit-sha1" : "f6da316a7623e92aeeddacd8b80c1147997fa4bd",
-    "payload-sha1" : "40dfee813a2642b0acafabaea5cedd968651fd19"
+    "url" : "https://github.com/playgama/bridge-defold/archive/refs/tags/v2.5.0.zip",
+    "commit-sha1" : "dbf17ba96add658b4629b21f11d2b62c5907dede",
+    "payload-sha1" : "8a94b89d161d21852d45fb7eaeed9f4a7a5d2df5"
   } ]
 }

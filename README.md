@@ -1,13 +1,22 @@
 # Park & Pop
 
-Web-first parking puzzle for HTML5 portals (Poki first). Tap a vehicle whose way out is clear. It parks at the stop, and passengers of its colour hop in. Keep the stop from filling up with the wrong colours.
+Web-first parking puzzle for HTML5 portals (Yandex Games first via Playgama Bridge). Tap a vehicle whose way out is clear. It parks at the stop, and passengers of its colour hop in. Keep the stop from filling up with the wrong colours.
 
-- Engine: Defold 1.14, HTML5 (wasm-web), Poki SDK extension 4.1.0 (pinned)
-- Bundle: about 3.3 MB downloaded by the player
+- Engine: Defold 1.14, HTML5 (wasm-web), Playgama Bridge (`bridge-defold` v2.5.0), Yandex Games config
+- Bundle: about 1.9 MB gzipped / 4.2 MB raw
 - Portrait and landscape, mouse and touch
 - Every campaign level can be finished without boosters (checked by tests)
 - Party mechanics: long 16/40-seat buses, two garages, belt stacks, hidden colours, static barriers, switching buses, 8 waiting spots, coins
 - Filled buses reverse out of the spot and leave along the road; every bus keeps its own length (no stretching to fit a slot)
+
+## Portal SDK (Playgama Bridge / Yandex Games)
+
+- `game.project`: dependency `playgama/bridge-defold` v2.5.0, HTML5 shell `/bridge/engine_template.html`, `bundle_resources = /res`
+- `res/web/playgama-bridge-config.json`: Yandex Games platform settings (`platforms.yandex`, Playgama analytics off on Yandex to keep the bundle free of extra external hosts); it ships next to `index.html` in the bundle
+- `modules/platform/ads.lua`: `gameplay_start` / `gameplay_stop`, `game_ready`, level messages, interstitial from level 5 (150 s gap), rewarded ads, pause/audio events
+- `modules/platform/save.lua`: progress through `bridge.storage` (cloud saves on Yandex with an authorized player, local fallback off-portal)
+- `modules/platform/bridge.lua`: lazy loader so pure-Lua tests don't need the Defold dependency
+- Locally Playgama Bridge uses its mock platform: no real ads, storage through the browser fallback; `?platform_id=yandex` forces the Yandex adapter for manual debugging when a Yandex SDK is available
 
 ## Run
 
@@ -30,7 +39,7 @@ node tools/run_tests.js           # sim tests: geometry, rules, mechanics, solva
 node tools/tune_levels.js 100     # re-pick level seeds against the difficulty targets (minutes)
 node tools/gen_placeholders.js    # regenerate sprites
 node tools/gen_sounds.js          # regenerate sound effects
-node tools/web_smoke.js <bundle dir> <out dir>   # headless Chrome: screenshots, console errors, autoplay clears levels
+node tools/web_smoke.js <bundle dir> <out dir>   # headless Chrome (release build): screenshots, console errors, autoplay clears levels
 ```
 
 HTML5 bundle without the editor (bob ships inside the editor jar):
@@ -38,15 +47,16 @@ HTML5 bundle without the editor (bob ships inside the editor jar):
 ```
 J="C:/Program Files (x86)/Defold/packages"
 "$J/jdk-25.0.4.1+1/bin/java.exe" -cp "$J/defold-<sha>.jar" com.dynamo.bob.Bob \
-  --root . --platform wasm-web --archive --variant release --bundle-output ../bus-web resolve build bundle
+  --root . --platform wasm-web --architectures wasm-web --archive --variant release \
+  --bundle-output ../bus-web resolve build bundle
 ```
 
-The bundle output must be outside `build/`. Test it with `tools/web_smoke.js`: it runs headless, so no window opens on the desktop.
+The bundle output must be outside `build/`. Upload the folder that holds `index.html` (or a zip of its contents, with `index.html` and `playgama-bridge-config.json` at the root). Test it with `tools/web_smoke.js`: it runs headless, so no window opens on the desktop. Release builds don't print Lua logs to the browser console, so the smoke test mirrors the game's Playgama platform messages from the SDK event bus.
 
 ## Docs
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): modules, data flow, decisions
-- [docs/RELEASE.md](docs/RELEASE.md): Poki submission checklist and status
+- [docs/RELEASE.md](docs/RELEASE.md): Playgama Bridge / Yandex Games submission checklist and status
 - [docs/YANDEX.md](docs/YANDEX.md): Yandex Games store card texts (ru, en, tr, de, es)
 - [AGENTS.md](AGENTS.md): rules for coding agents
 

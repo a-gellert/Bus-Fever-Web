@@ -136,7 +136,7 @@ local function start(self, n)
 	end
 	self.hud:set_progress(0)
 	self.departs, self.last_depart = 0, -10
-	ads.measure("level", tostring(n), "start")
+	ads.level_started()
 end
 
 local function relayout(self)
@@ -165,12 +165,17 @@ local function close_modal(self)
 end
 
 local function offer_bay(self)
-	local opts = {
-		{ action = "confirm_bay", text = "+1 PARKING SLOT", icon = "icon_ad" },
-		{ action = "close", text = "NO THANKS", tint = palette.BUTTON_NEUTRAL },
-	}
-	if progress.coins() >= config.COIN_BOOSTER then
-		table.insert(opts, 2, { action = "buy_bay", text = config.COIN_BOOSTER .. " COINS", icon = "coin" })
+	local can_ad = ads.rewarded_supported()
+	local can_coins = progress.coins() >= config.COIN_BOOSTER
+	if not can_ad and not can_coins then
+		audio.play("deny")
+		return
+	end
+	local opts = {}
+	if can_ad then opts[#opts + 1] = { action = "confirm_bay", text = "+1 PARKING SLOT", icon = "icon_ad" } end
+	opts[#opts + 1] = { action = "close", text = "NO THANKS", tint = palette.BUTTON_NEUTRAL }
+	if can_coins then
+		table.insert(opts, #opts, { action = "buy_bay", text = config.COIN_BOOSTER .. " COINS", icon = "coin" })
 	end
 	set_modal(self, "NEED MORE SPOTS?", opts)
 end
@@ -183,10 +188,10 @@ local function reopen_if_stuck(self)
 end
 
 -- Spend a booster; with none in stock, offer a video or coins.
-local function apply_stock(self, name, apply)
+local function apply_stock(self, name, apply, source)
 	if apply() then
 		progress.spend_booster(name)
-		ads.measure("booster", name, "used")
+		ads.measure("booster_used", { booster = name, source = source or "stock" })
 	end
 	refresh_hud(self)
 	reopen_if_stuck(self)
@@ -198,14 +203,19 @@ local function with_booster(self, name, apply)
 		apply_stock(self, name, apply)
 		return
 	end
-	self.booster_offer = { name = name, apply = apply }
-	local opts = {
-		{ action = "booster_ad", text = "WATCH A VIDEO", icon = "icon_ad" },
-		{ action = "close", text = "NO THANKS", tint = palette.BUTTON_NEUTRAL },
-	}
-	if progress.coins() >= config.COIN_BOOSTER then
-		table.insert(opts, 2, { action = "booster_coin", text = config.COIN_BOOSTER .. " COINS", icon = "coin" })
+	local can_ad = ads.rewarded_supported()
+	local can_coins = progress.coins() >= config.COIN_BOOSTER
+	if not can_ad and not can_coins then
+		audio.play("deny")
+		refresh_hud(self)
+		reopen_if_stuck(self)
+		return
 	end
+	self.booster_offer = { name = name, apply = apply }
+	local opts = {}
+	if can_ad then opts[#opts + 1] = { action = "booster_ad", text = "WATCH A VIDEO", icon = "icon_ad" } end
+	if can_coins then opts[#opts + 1] = { action = "booster_coin", text = config.COIN_BOOSTER .. " COINS", icon = "coin" } end
+	opts[#opts + 1] = { action = "close", text = "NO THANKS", tint = palette.BUTTON_NEUTRAL }
 	set_modal(self, "GET " .. hud_mod.NAMES[name] .. "  (" .. progress.coins() .. " COINS)", opts)
 end
 
@@ -226,30 +236,36 @@ end
 local function stock_text(name, label)
 	local n = progress.booster_count(name)
 	if n > 0 then return label .. " (" .. n .. ")", nil end
-	return label, "icon_ad" -- none in stock: a video gives one
+	return label, ads.rewarded_supported() and "icon_ad" or "coin" -- none in stock: a video or coins give one
+end
+
+local function can_get_booster(name)
+	return progress.booster_count(name) > 0 or ads.rewarded_supported() or progress.coins() >= config.COIN_BOOSTER
 end
 
 local function rescue_options(self)
 	local st = self.sim.st
+	local can_ad = ads.rewarded_supported()
+	local can_coins = progress.coins() >= config.COIN_BOOSTER
 	local opts = {}
 	if has_locked_bay(self) then
 		if self.free_rescue then
 			opts[#opts + 1] = { action = "rescue_free", text = "+1 SLOT  FREE" }
-		else
+		elseif can_ad then
 			opts[#opts + 1] = { action = "rescue_bay", text = "+1 SLOT", icon = "icon_ad" }
 		end
 	end
 	if has_parked(self) then
-		opts[#opts + 1] = { action = "rescue_clear", text = "CLEAR SPOTS", icon = "icon_ad" }
-		if progress.coins() >= config.COIN_BOOSTER then
+		if can_ad then opts[#opts + 1] = { action = "rescue_clear", text = "CLEAR SPOTS", icon = "icon_ad" } end
+		if can_coins then
 			opts[#opts + 1] = { action = "rescue_clear_coins", text = config.COIN_BOOSTER .. " COINS", icon = "coin" }
 		end
 	end
-	if progress.booster_unlocked("arrange", self.number) then
+	if progress.booster_unlocked("arrange", self.number) and can_get_booster("arrange") then
 		local text, icon = stock_text("arrange", "SORT QUEUE")
 		opts[#opts + 1] = { action = "rescue_arrange", text = text, icon = icon }
 	end
-	if progress.booster_unlocked("vip", self.number) and rules.free_bay(st, "vip") then
+	if progress.booster_unlocked("vip", self.number) and rules.free_bay(st, "vip") and can_get_booster("vip") then
 		local text, icon = stock_text("vip", "VIP BUS")
 		opts[#opts + 1] = { action = "rescue_vip", text = text, icon = icon }
 	end
@@ -260,13 +276,13 @@ end
 on_stuck = function(self)
 	print("[game] out_of_spots " .. self.number)
 	ads.gameplay_stop()
-	ads.measure("level", tostring(self.number), "stuck")
+	ads.level_failed()
 	audio.play("stuck")
 	set_modal(self, "OUT OF SPOTS!", rescue_options(self))
 end
 
 local function rescued(self, how)
-	ads.measure("rescue", how, "used")
+	ads.measure("rescue_used", { rescue = how })
 	close_modal(self)
 end
 
@@ -280,7 +296,7 @@ local function on_action(self, action)
 		return
 	end
 	if action == "restart" then
-		ads.measure("level", tostring(self.number), "restart")
+		ads.measure("level_restarted", { level = self.number })
 		start(self, self.number)
 	elseif action == "close" then
 		self.booster_offer = nil
@@ -294,7 +310,7 @@ local function on_action(self, action)
 		ads.rewarded(function(ok)
 			if ok and not self.finished then
 				progress.add_booster(offer.name, 1)
-				apply_stock(self, offer.name, offer.apply)
+				apply_stock(self, offer.name, offer.apply, "ad")
 			else
 				refresh_hud(self)
 				reopen_if_stuck(self)
@@ -307,7 +323,7 @@ local function on_action(self, action)
 		close_modal(self)
 		if progress.coins() >= config.COIN_BOOSTER and offer.apply() then
 			progress.spend_coins(config.COIN_BOOSTER)
-			ads.measure("booster", offer.name, "used")
+			ads.measure("booster_used", { booster = offer.name, source = "coins" })
 		end
 		refresh_hud(self)
 		reopen_if_stuck(self)
@@ -413,7 +429,7 @@ local function on_won(self)
 	self.finished = true
 	if self.hud:is_modal() then close_modal(self) end
 	ads.gameplay_stop()
-	ads.measure("level", tostring(self.number), "complete")
+	ads.level_completed()
 	print("[game] level_complete " .. self.number)
 	audio.play("win")
 	self.hud:point(nil)
@@ -421,7 +437,7 @@ local function on_won(self)
 	progress.complete_level(self.number)
 	progress.add_coins(config.COIN_REWARD)
 	self.hud:set_coins(progress.coins())
-	ads.measure("coins", "level", tostring(config.COIN_REWARD))
+	ads.measure("coins_earned", { amount = config.COIN_REWARD, source = "level" })
 	local L = self.L
 	self.hud:banner("LEVEL COMPLETE!", palette.GOLD)
 	self.hud:toast("+" .. config.COIN_REWARD .. " COINS", L.restart_pos.x - L.restart_size * 0.4, L.title_pos.y - L.restart_size * 1.1, palette.GOLD)
@@ -495,21 +511,26 @@ end
 
 function init(self)
 	msg.post(".", "acquire_input_focus")
-	progress.load()
-	audio.set_user_muted(progress.muted())
 	ads.set_hooks(function() audio.set_muted(true) end, function() audio.set_muted(false) end)
+	ads.set_audio_hook(function(muted) audio.set_platform_muted(muted) end)
+	ads.init()
 	window.set_listener(function(_, event)
 		if event == window.WINDOW_EVENT_RESIZED then relayout(self) end
 	end)
 	-- dev: dmengine --config=bus.start_level=18 opens any level (progress still saves on win)
 	self.autoplay = sys.get_config_int("bus.autoplay", 0) == 1
 	local dev_level = sys.get_config_int("bus.start_level", 0)
-	start(self, dev_level > 0 and dev_level or progress.level())
-	-- dev: --config=bus.dev_popup=1 opens Out of Spots, =2 the "+" bay offer (screenshots)
-	print("[game] ready")
-	local dev_popup = sys.get_config_int("bus.dev_popup", 0)
-	if dev_popup == 1 then on_stuck(self) end
-	if dev_popup == 2 then offer_bay(self) end
+	self.ready_sent = false
+	-- Restore progress through Playgama Bridge Storage first; start gameplay only when it is loaded
+	progress.load(function()
+		audio.set_user_muted(progress.muted())
+		start(self, dev_level > 0 and dev_level or progress.level())
+		-- dev: --config=bus.dev_popup=1 opens Out of Spots, =2 the "+" bay offer (screenshots)
+		print("[game] ready")
+		local dev_popup = sys.get_config_int("bus.dev_popup", 0)
+		if dev_popup == 1 then on_stuck(self) end
+		if dev_popup == 2 then offer_bay(self) end
+	end)
 end
 
 -- One step from Out of Spots (one open bay left, nothing for the head): pulse the "+" bays
@@ -549,6 +570,10 @@ end
 
 function update(self, dt)
 	if ads.is_ad_active() or not self.sim then return end
+	if not self.ready_sent then
+		self.ready_sent = true
+		ads.game_ready() -- first playable frame is on screen: hide the host loading screen
+	end
 	if self.pending_intro and not self.hud:is_modal() and not self.finished and not self.autoplay then show_intro(self) end
 	autoplay(self, dt)
 	self.sim:update(dt)

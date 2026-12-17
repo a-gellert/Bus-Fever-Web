@@ -1,0 +1,17 @@
+{
+    "$schema": "https://bridge.playgama.com/v2/stable/schema.json",
+    "sendAnalyticsEvents": true,
+    "platforms": {
+        "yandex": {
+            "useSignedData": false,
+            "sendAnalyticsEvents": false
+        }
+    },
+    "device": {
+        "useBuiltInOrientationPopup": false,
+        "supportedOrientations": ["portrait", "landscape"]
+    },
+    "advertisement": {
+        "useBuiltInErrorPopup": false
+    }
+}
