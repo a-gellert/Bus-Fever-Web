@@ -57,7 +57,7 @@ The bundle output must be outside `build/`. Upload the folder that holds `index.
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): modules, data flow, decisions
 - [docs/RELEASE.md](docs/RELEASE.md): Playgama Bridge / Yandex Games submission checklist and status
-- [docs/YANDEX.md](docs/YANDEX.md): Yandex Games store card texts (ru, en, tr, de, es)
+- [docs/YANDEX.md](docs/YANDEX.md): Yandex Games store card texts (ru, en, tr, de, es) and autofill JSON (`docs/yandex_autofill/`)
 - [AGENTS.md](AGENTS.md): rules for coding agents
 
 ## Credits
