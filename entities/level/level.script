@@ -15,6 +15,7 @@ local palette = require("modules.view.palette")
 local audio = require("modules.view.audio")
 local juice = require("modules.view.juice")
 local camera3d = require("modules.view.camera3d")
+local i18n = require("modules.view.i18n")
 
 local TOUCH = hash("touch")
 local PASSENGER_FACTORY = "/level#passenger_factory"
@@ -46,7 +47,7 @@ local function refresh_hud(self)
 			active = name == "vip" and self.vip_mode,
 		}
 	end
-	self.hud:set(s, "LEVEL " .. self.number)
+	self.hud:set(s, i18n.get("LEVEL", { n = self.number }))
 	self.hud:set_coins(progress.coins())
 end
 
@@ -125,7 +126,7 @@ local function start(self, n)
 	end
 	if self.intro_shown ~= n then -- once per level, not on every restart
 		self.intro_shown = n
-		if n == 1 then self.hud:banner("TAP MATCHING BUSES!", palette.CREAM) end
+		if n == 1 then self.hud:banner(i18n.get("TAP_MATCHING"), palette.CREAM) end
 	end
 	-- first level with a booster unlocked: explain it once (shown on the first frame, see update)
 	self.pending_intro = nil
@@ -133,6 +134,12 @@ local function start(self, n)
 		if not self.pending_intro and progress.booster_unlocked(name, n) and not progress.seen(name) then
 			self.pending_intro = name
 		end
+	end
+	-- dev/screenshots: bus.skip_intro=1 hides the intro; bus.intro=vip|arrange|jumble forces one
+	if self.forced_intro and config.BOOSTERS[self.forced_intro] then
+		if progress.booster_unlocked(self.forced_intro, n) then self.pending_intro = self.forced_intro end
+	elseif self.skip_intro then
+		self.pending_intro = nil
 	end
 	self.hud:set_progress(0)
 	self.departs, self.last_depart = 0, -10
@@ -172,12 +179,12 @@ local function offer_bay(self)
 		return
 	end
 	local opts = {}
-	if can_ad then opts[#opts + 1] = { action = "confirm_bay", text = "+1 PARKING SLOT", icon = "icon_ad" } end
-	opts[#opts + 1] = { action = "close", text = "NO THANKS", tint = palette.BUTTON_NEUTRAL }
+	if can_ad then opts[#opts + 1] = { action = "confirm_bay", text = i18n.get("OFFER_SLOT"), icon = "icon_ad" } end
+	opts[#opts + 1] = { action = "close", text = i18n.get("NO_THANKS"), tint = palette.BUTTON_NEUTRAL }
 	if can_coins then
-		table.insert(opts, #opts, { action = "buy_bay", text = config.COIN_BOOSTER .. " COINS", icon = "coin" })
+		table.insert(opts, #opts, { action = "buy_bay", text = i18n.get("COINS", { n = config.COIN_BOOSTER }), icon = "coin" })
 	end
-	set_modal(self, "NEED MORE SPOTS?", opts)
+	set_modal(self, i18n.get("OFFER_TITLE"), opts)
 end
 
 -- Out of Spots must never end without a popup: a failed or declined rescue brings it back
@@ -213,10 +220,10 @@ local function with_booster(self, name, apply)
 	end
 	self.booster_offer = { name = name, apply = apply }
 	local opts = {}
-	if can_ad then opts[#opts + 1] = { action = "booster_ad", text = "WATCH A VIDEO", icon = "icon_ad" } end
-	if can_coins then opts[#opts + 1] = { action = "booster_coin", text = config.COIN_BOOSTER .. " COINS", icon = "coin" } end
-	opts[#opts + 1] = { action = "close", text = "NO THANKS", tint = palette.BUTTON_NEUTRAL }
-	set_modal(self, "GET " .. hud_mod.NAMES[name] .. "  (" .. progress.coins() .. " COINS)", opts)
+	if can_ad then opts[#opts + 1] = { action = "booster_ad", text = i18n.get("WATCH_VIDEO"), icon = "icon_ad" } end
+	if can_coins then opts[#opts + 1] = { action = "booster_coin", text = i18n.get("COINS", { n = config.COIN_BOOSTER }), icon = "coin" } end
+	opts[#opts + 1] = { action = "close", text = i18n.get("NO_THANKS"), tint = palette.BUTTON_NEUTRAL }
+	set_modal(self, i18n.get("GET_BOOSTER", { name = hud_mod.booster_name(name), n = progress.coins() }), opts)
 end
 
 local function has_locked_bay(self)
@@ -250,26 +257,26 @@ local function rescue_options(self)
 	local opts = {}
 	if has_locked_bay(self) then
 		if self.free_rescue then
-			opts[#opts + 1] = { action = "rescue_free", text = "+1 SLOT  FREE" }
+			opts[#opts + 1] = { action = "rescue_free", text = i18n.get("RESCUE_FREE") }
 		elseif can_ad then
-			opts[#opts + 1] = { action = "rescue_bay", text = "+1 SLOT", icon = "icon_ad" }
+			opts[#opts + 1] = { action = "rescue_bay", text = i18n.get("RESCUE_SLOT"), icon = "icon_ad" }
 		end
 	end
 	if has_parked(self) then
-		if can_ad then opts[#opts + 1] = { action = "rescue_clear", text = "CLEAR SPOTS", icon = "icon_ad" } end
+		if can_ad then opts[#opts + 1] = { action = "rescue_clear", text = i18n.get("RESCUE_CLEAR"), icon = "icon_ad" } end
 		if can_coins then
-			opts[#opts + 1] = { action = "rescue_clear_coins", text = config.COIN_BOOSTER .. " COINS", icon = "coin" }
+			opts[#opts + 1] = { action = "rescue_clear_coins", text = i18n.get("COINS", { n = config.COIN_BOOSTER }), icon = "coin" }
 		end
 	end
 	if progress.booster_unlocked("arrange", self.number) and can_get_booster("arrange") then
-		local text, icon = stock_text("arrange", "SORT QUEUE")
+		local text, icon = stock_text("arrange", i18n.get("RESCUE_SORT"))
 		opts[#opts + 1] = { action = "rescue_arrange", text = text, icon = icon }
 	end
 	if progress.booster_unlocked("vip", self.number) and rules.free_bay(st, "vip") and can_get_booster("vip") then
-		local text, icon = stock_text("vip", "VIP BUS")
+		local text, icon = stock_text("vip", i18n.get("RESCUE_VIP"))
 		opts[#opts + 1] = { action = "rescue_vip", text = text, icon = icon }
 	end
-	opts[#opts + 1] = { action = "restart", text = "RESTART", tint = palette.BUTTON_NEUTRAL }
+	opts[#opts + 1] = { action = "restart", text = i18n.get("RESTART"), tint = palette.BUTTON_NEUTRAL }
 	return opts
 end
 
@@ -278,7 +285,7 @@ on_stuck = function(self)
 	ads.gameplay_stop()
 	ads.level_failed()
 	audio.play("stuck")
-	set_modal(self, "OUT OF SPOTS!", rescue_options(self))
+	set_modal(self, i18n.get("OUT_OF_SPOTS"), rescue_options(self))
 end
 
 local function rescued(self, how)
@@ -373,7 +380,7 @@ local function on_action(self, action)
 		local function arm()
 			self.vip_mode = true
 			refresh_hud(self)
-			self.hud:banner("TAP ANY BUS", palette.GOLD)
+			self.hud:banner(i18n.get("TAP_ANY"), palette.GOLD)
 		end
 		if progress.booster_count("vip") > 0 then
 			arm()
@@ -439,8 +446,8 @@ local function on_won(self)
 	self.hud:set_coins(progress.coins())
 	ads.measure("coins_earned", { amount = config.COIN_REWARD, source = "level" })
 	local L = self.L
-	self.hud:banner("LEVEL COMPLETE!", palette.GOLD)
-	self.hud:toast("+" .. config.COIN_REWARD .. " COINS", L.restart_pos.x - L.restart_size * 0.4, L.title_pos.y - L.restart_size * 1.1, palette.GOLD)
+	self.hud:banner(i18n.get("LEVEL_COMPLETE"), palette.GOLD)
+	self.hud:toast(i18n.get("COIN_TOAST", { n = config.COIN_REWARD }), L.restart_pos.x - L.restart_size * 0.4, L.title_pos.y - L.restart_size * 1.1, palette.GOLD)
 	juice.confetti(L.loop.x + L.loop.w * 0.5, L.loop.y + L.loop.h * 0.5, 36, math.max(10, L.unit * 0.5), palette.COLORS, spark)
 	local level_done, run = self.number, self.run
 	timer.delay(config.NEXT_LEVEL_DELAY, false, function()
@@ -450,12 +457,12 @@ local function on_won(self)
 end
 
 -- Quick chains of departures earn praise (NICE! -> AMAZING!) above the pier
-local PRAISE = { "NICE!", "GREAT!", "AWESOME!", "AMAZING!" }
 local function praise_chain(self)
 	local now = self.sim.time
 	self.departs = (now - self.last_depart < 1.8) and self.departs + 1 or 1
 	self.last_depart = now
-	local text = PRAISE[math.min(self.departs - 1, #PRAISE)]
+	local idx = math.min(self.departs - 1, 4)
+	local text = idx >= 1 and i18n.get("PRAISE_" .. idx) or nil
 	if text and not self.hud:is_modal() then
 		local b = self.L.bays
 		local sx, sy = camera3d.world_to_screen(self.L.w, self.L.h, b.x + b.w * 0.5, b.y - self.L.unit * 1.6, 0)
@@ -465,9 +472,9 @@ local function praise_chain(self)
 end
 
 local BOOSTER_INFO = {
-	vip = { title = "NEW: VIP", icon = "icon_vip", lines = { "SEND ANY BUS,", "EVEN A BLOCKED ONE" } },
-	arrange = { title = "NEW: SORT", icon = "icon_arrange", lines = { "SEATED PASSENGERS", "GO FIRST" } },
-	jumble = { title = "NEW: MIX", icon = "icon_jumble", lines = { "SHUFFLE COLOURS", "OF PARKED BUSES" } },
+	vip = { key = "VIP", icon = "icon_vip" },
+	arrange = { key = "SORT", icon = "icon_arrange" },
+	jumble = { key = "MIX", icon = "icon_jumble" },
 }
 
 local function show_intro(self)
@@ -475,8 +482,9 @@ local function show_intro(self)
 	self.pending_intro = nil
 	progress.set_seen(name)
 	local info = BOOSTER_INFO[name]
-	set_modal(self, info.title, { { action = "close", text = "GOT IT" } },
-		{ icon = info.icon, tint = palette.BUTTONS[name], lines = info.lines })
+	local lines = { i18n.get("INFO_" .. info.key .. "_1"), i18n.get("INFO_" .. info.key .. "_2") }
+	set_modal(self, i18n.get("POPUP_NEW_" .. info.key), { { action = "close", text = i18n.get("GOT_IT") } },
+		{ icon = info.icon, tint = palette.BUTTONS[name], lines = lines })
 	self.hud:pulse_booster(name, true)
 	self.pulsing_booster = name
 end
@@ -490,7 +498,7 @@ local function on_event(self, ev)
 		self.last_block_hint = self.sim.time
 		local p = self.board:bus_world_pos(ev.bus)
 		local sx, sy = camera3d.world_to_screen(self.L.w, self.L.h, p.x, p.y, self.L.unit * 0.8)
-		self.hud:toast("CLEAR THE WAY!", sx, sy, palette.GOLD)
+		self.hud:toast(i18n.get("CLEAR_WAY"), sx, sy, palette.GOLD)
 	elseif t == "board" then
 		local from = self.queue:head_pos()
 		self.queue:on_board()
@@ -511,6 +519,7 @@ end
 
 function init(self)
 	msg.post(".", "acquire_input_focus")
+	i18n.detect()
 	ads.set_hooks(function() audio.set_muted(true) end, function() audio.set_muted(false) end)
 	ads.set_audio_hook(function(muted) audio.set_platform_muted(muted) end)
 	ads.init()
@@ -519,11 +528,15 @@ function init(self)
 	end)
 	-- dev: dmengine --config=bus.start_level=18 opens any level (progress still saves on win)
 	self.autoplay = sys.get_config_int("bus.autoplay", 0) == 1
+	self.skip_intro = sys.get_config_int("bus.skip_intro", 0) == 1
+	self.forced_intro = sys.get_config_string("bus.intro", "")
+	self.dev_coins = sys.get_config_int("bus.coins", 0)
 	local dev_level = sys.get_config_int("bus.start_level", 0)
 	self.ready_sent = false
 	-- Restore progress through Playgama Bridge Storage first; start gameplay only when it is loaded
 	progress.load(function()
 		audio.set_user_muted(progress.muted())
+		if self.dev_coins > 0 then progress.add_coins(self.dev_coins) end
 		start(self, dev_level > 0 and dev_level or progress.level())
 		-- dev: --config=bus.dev_popup=1 opens Out of Spots, =2 the "+" bay offer (screenshots)
 		print("[game] ready")
@@ -549,7 +562,7 @@ local function update_warning(self)
 		self.warned_once = true
 		local b = self.L.bays
 		local sx, sy = camera3d.world_to_screen(self.L.w, self.L.h, b.x + b.w * 0.5, b.y + b.h * 0.5, self.L.unit * 0.8)
-		self.hud:toast("1 SPOT LEFT!", sx, sy, palette.GOLD)
+		self.hud:toast(i18n.get("ONE_SPOT_LEFT"), sx, sy, palette.GOLD)
 	end
 end
 

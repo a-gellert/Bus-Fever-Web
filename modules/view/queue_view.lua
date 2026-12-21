@@ -3,6 +3,7 @@
 local path_loop = require("modules.view.path_loop")
 local palette = require("modules.view.palette")
 local tile = require("modules.view.tile")
+local i18n = require("modules.view.i18n")
 
 local M = {}
 M.__index = M
@@ -161,7 +162,7 @@ function M:update(dt)
 	local value = self.counter_hidden and -1 or left
 	if value ~= self.counter_value then
 		self.counter_value = value
-		go.set(self.counter.label, "text", (value > 0) and (left .. " LEFT") or "")
+		go.set(self.counter.label, "text", (value > 0) and i18n.get("LEFT", { n = left }) or "")
 	end
 end
 

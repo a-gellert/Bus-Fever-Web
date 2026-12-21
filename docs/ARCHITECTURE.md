@@ -33,6 +33,7 @@ modules/
     queue_view.lua      passenger crowd on an open U ribbon: 3-4 abreast, big dots,
                         distant rows beyond the pool are simply off-screen, slide on boarding, "N LEFT"
     hud.lua             header, coins, booster buttons, modal popups, tutorial hand, win banner
+    i18n.lua            UI strings en/ru/tr/de/es; language from Playgama platform / device, dev `bus.lang` override
     tile.lua            tile prefabs: 9-slice panels, images, text (one object type for UI)
     juice.lua           squash, lurch, shake, pop, flash, pulse, confetti
     audio.lua           named sounds (only registered names play)
@@ -45,7 +46,7 @@ entities/
 main/
   main.collection       /level controller + /audio
   render/               pixel render: world units = window pixels
-assets/                 game.atlas + images (tools/gen_placeholders.js), sounds (tools/gen_sounds.js), fonts (Lilita One, OFL)
+assets/                 game.atlas + images (tools/gen_placeholders.js), sounds (tools/gen_sounds.js), fonts (Nunito Black, OFL; glyph bank via tools/gen_font.js)
 tests/                  headless Lua tests (node tools/run_tests.js)
 ```
 
@@ -100,7 +101,9 @@ input -> level.script -> sim:tap / sim:use_* -> rules (state change)
 node tools/run_tests.js            # sim tests (+ all campaign levels solvable), npm i in tools/ once
 node tools/tune_levels.js 100      # re-pick level seeds; TUNE_JOBS=4 by default
 node tools/gen_placeholders.js     # regenerate placeholder sprites
-node tools/web_smoke.js <bundle> <out>  # headless Chrome check of the HTML5 build
+node tools/gen_font.js             # rebuild assets/fonts/main.font glyphs from modules/view/i18n.lua
+node tools/web_smoke.js <bundle> <out>  # headless Chrome check of the HTML5 bundle
+node tools/web_screenshots.js <bundle> docs/store/screenshots  # localized store screenshots
 # build check without the editor (bob is inside the editor jar):
 "C:/Program Files (x86)/Defold/packages/jdk-25.0.4.1+1/bin/java.exe" -cp "C:/Program Files (x86)/Defold/packages/defold-<sha>.jar" com.dynamo.bob.Bob --root . --output build/bobtest build
 ```

@@ -1,6 +1,6 @@
 # Release checklist (Playgama Bridge / Yandex Games)
 
-Status 2026-12-17: Playgama Bridge v2.5.0 integrated (Yandex Games first). Checked headlessly on the release HTML5 bundle; no real-device/Yandex sandbox test yet.
+Status 2026-12-21: Playgama Bridge v2.5.0 integrated (Yandex Games first), in-game UI localized (en/ru/tr/de/es), 40 localized store screenshots. Checked headlessly on the release HTML5 bundle; no real-device/Yandex sandbox test yet.
 
 ## Done
 
@@ -22,16 +22,16 @@ Status 2026-12-17: Playgama Bridge v2.5.0 integrated (Yandex Games first). Check
 - [x] One shared bus scale in the waiting row: short buses are not stretched to fill a slot
 - [x] Coins for level wins; booster refills, extra spots and "clear spots" for coins or a rewarded video
 - [x] Own name, palette, font and UI ("inspired, not imitated")
+- [x] In-game UI localized in en, ru, tr, de, es (`modules/view/i18n.lua`, Nunito Black OFL with Cyrillic and Turkish glyphs, auto language via Playgama Bridge / device, `bus.lang` override); 40 localized store screenshots in `docs/store/screenshots/<lang>/` (4 scenes × 1080×1920 and 1920×1080), captured headlessly by `tools/web_screenshots.js`
 - [x] Bundle without pthread files: about 1.9 MB gzipped / 4.2 MB raw including the 400 KB Playgama bridge script
 - [x] Headless smoke on the release HTML5 build: no console errors, autoplay clears levels (`tools/web_smoke.js` mirrors SDK lifecycle messages)
-- [x] Licenses: Lilita One (OFL, `assets/fonts/OFL.txt`); Bridge is MIT; all other art and audio generated in-repo
+- [x] Licenses: Nunito Black (OFL, `assets/fonts/LICENSE-Nunito.txt`; Lilita One OFL kept in `assets/fonts/OFL.txt`); Bridge is MIT; all other art and audio generated in-repo
 
 ## Before upload
 
 - [ ] Create/link the game in the Yandex Games console (and Playgama developer console if publishing through Playgama). `playgama-bridge-config.json` needs no Yandex app id; keep `useSignedData` false unless server verification is added.
 - [ ] Test in the Yandex Games sandbox / Playgama Bridge DevTools: LoadingAPI `game_ready` hides the loader, real fullscreen and rewarded ads, reward only after the rewarded state, Yandex pause/audio toggles, cloud save survives a reload, authorized and guest players.
-- [ ] Localization: all in-game text is English only; Playgama requires reading `platform.language` as the language source, so add RU/EN strings if the Yandex audience/moderation needs it.
-- [ ] Final name: "Park & Pop" is a working title. Check that it is free on Yandex Games and in the stores.
+- [ ] Final name: "Park & Pop" is still mentioned in code/docs; the card uses localized "Автобусная лихорадка. Отсортируй пассажиров" / "Bus Fever. Sort the Passengers" etc. Check that it is free on Yandex Games and in the stores.
 - [ ] Hand-made 512/628 px icon. `docs/store/thumb_*.png` are gameplay crops that can stand in.
 - [ ] Release bundle: `--variant release --architectures wasm-web` (see README). Upload a zip whose root holds `index.html` and `playgama-bridge-config.json` (contents of the `ParkPop` bundle folder, no wrapper folder).
 - [ ] Test on a real phone (touch, high-DPI, audio unlock) inside Yandex Games.
@@ -40,3 +40,5 @@ Status 2026-12-17: Playgama Bridge v2.5.0 integrated (Yandex Games first). Check
 ## Store material
 
 `docs/store/`: `thumb_628.png`, `thumb_314.png`, `screenshot_portrait.png`, `screenshot_phone.png`, `screenshot_landscape.png`.
+
+Yandex Games localized screenshots: `docs/store/screenshots/<lang>/1080x1920/0{1..4}_*.png` and `.../1920x1080/0{1..4}_*.png` for `de`, `en`, `es`, `ru`, `tr` (4 scenes × 2 orientations per language).

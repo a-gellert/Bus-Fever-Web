@@ -5,6 +5,7 @@ Web-first parking puzzle for HTML5 portals (Yandex Games first via Playgama Brid
 - Engine: Defold 1.14, HTML5 (wasm-web), Playgama Bridge (`bridge-defold` v2.5.0), Yandex Games config
 - Bundle: about 1.9 MB gzipped / 4.2 MB raw
 - Portrait and landscape, mouse and touch
+- UI localized in English, Russian, Turkish, German and Spanish (`modules/view/i18n.lua`, auto-detected through Playgama Bridge; `bus.lang` dev override)
 - Every campaign level can be finished without boosters (checked by tests)
 - Party mechanics: long 16/40-seat buses, two garages, belt stacks, hidden colours, static barriers, switching buses, 8 waiting spots, coins
 - Filled buses reverse out of the spot and leave along the road; every bus keeps its own length (no stretching to fit a slot)
@@ -30,6 +31,10 @@ Dev options (engine `--config=...`; in the browser smoke test as `?arg=--config=
 | `bus.dev_popup=1` | open the Out of Spots popup right away |
 | `bus.dev_popup=2` | open the "+1 slot" video offer |
 | `bus.autoplay=1` | the game plays itself with the solver plan (smoke tests) |
+| `bus.lang=ru` | force UI language: `en`, `ru`, `tr`, `de`, `es` |
+| `bus.skip_intro=1` | hide the booster intro popup |
+| `bus.intro=jumble` | force a booster intro popup: `vip`, `arrange`, `jumble` |
+| `bus.coins=N` | add N coins on level start (screenshots) |
 
 ## Tools
 
@@ -39,7 +44,9 @@ node tools/run_tests.js           # sim tests: geometry, rules, mechanics, solva
 node tools/tune_levels.js 100     # re-pick level seeds against the difficulty targets (minutes)
 node tools/gen_placeholders.js    # regenerate sprites
 node tools/gen_sounds.js          # regenerate sound effects
+node tools/gen_font.js            # rebuild assets/fonts/main.font glyph bank from modules/view/i18n.lua
 node tools/web_smoke.js <bundle dir> <out dir>   # headless Chrome (release build): screenshots, console errors, autoplay clears levels
+node tools/web_screenshots.js <bundle dir> docs/store/screenshots [langs...]  # 40 localized store screenshots (4 scenes x 2 orientations x 5 languages)
 ```
 
 HTML5 bundle without the editor (bob ships inside the editor jar):
@@ -57,10 +64,10 @@ The bundle output must be outside `build/`. Upload the folder that holds `index.
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): modules, data flow, decisions
 - [docs/RELEASE.md](docs/RELEASE.md): Playgama Bridge / Yandex Games submission checklist and status
-- [docs/YANDEX.md](docs/YANDEX.md): Yandex Games store card texts (ru, en, tr, de, es) and autofill JSON (`docs/yandex_autofill/`)
+- [docs/YANDEX.md](docs/YANDEX.md): Yandex Games store card texts (ru, en, tr, de, es), autofill JSON (`docs/yandex_autofill/`) and localized screenshots (`docs/store/screenshots/`)
 - [AGENTS.md](AGENTS.md): rules for coding agents
 
 ## Credits
 
-- Font: Lilita One by Juan Montoreano, SIL Open Font License 1.1 (`assets/fonts/OFL.txt`)
+- Font: Nunito Black by the Nunito Project Authors, SIL Open Font License 1.1 (`assets/fonts/LICENSE-Nunito.txt`)
 - Sprites and sounds: generated procedurally by `tools/gen_placeholders.js` and `tools/gen_sounds.js`

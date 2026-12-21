@@ -3,6 +3,7 @@ local palette = require("modules.view.palette")
 local juice = require("modules.view.juice")
 local tile = require("modules.view.tile")
 local audio = require("modules.view.audio")
+local i18n = require("modules.view.i18n")
 
 local M = {}
 M.__index = M
@@ -12,8 +13,23 @@ local Z = 0.2
 -- order matches layout.button_pos
 M.BOOSTERS = { "vip", "arrange", "jumble" }
 local ICONS = { vip = "icon_vip", arrange = "icon_arrange", jumble = "icon_jumble" }
-local NAMES = { vip = "VIP", arrange = "Arrange", jumble = "Jumble" }
-M.NAMES = NAMES
+
+function M.booster_name(name)
+	return i18n.get("BOOSTER_" .. name)
+end
+
+local function char_count(s)
+	local n = 0
+	for _ in string.gmatch(s, "[%z\1-\127\194-\244][\128-\191]*") do n = n + 1 end
+	return n
+end
+
+-- Shrink the font when a localized label is longer than the box allows.
+local function fit_px(text, base, max_w)
+	local n = char_count(text)
+	if n <= 0 or not max_w or max_w <= 0 then return base end
+	return math.min(base, max_w / (0.60 * n))
+end
 
 local function hit(r, x, y)
 	return r and math.abs(x - r.x) <= r.w * 0.5 and math.abs(y - r.y) <= r.h * 0.5
@@ -62,13 +78,14 @@ function M:relayout(L)
 		b.rect = { x = p.x, y = p.y, w = bw, h = bh }
 		b.enabled = st.unlocked
 		local anim = st.unlocked and (st.active and "ui_btn_gold" or "ui_card") or "ui_card_off"
-		local label = st.active and "TAP BUS" or (st.unlocked and NAMES[name] or ("LV " .. st.unlock_level))
+		local label = st.active and i18n.get("TAP_BUS")
+			or (st.unlocked and M.booster_name(name) or i18n.get("LV", { n = st.unlock_level }))
 		tile.set(b.bg, { x = p.x, y = p.y, w = bw, h = bh, anim = anim, tint = palette.WHITE })
 		local s = math.min(bh * 0.70, bw * 0.48)
 		tile.set(b.icon, { x = p.x, y = p.y + bh * 0.16, w = s, h = s,
 			tint = st.unlocked and palette.WHITE or vmath.vector4(1, 1, 1, 0.80) })
 		tile.set(b.txt, { x = p.x, y = p.y - bh * 0.27, text = label,
-			text_px = bh * (st.unlocked and 0.21 or 0.22),
+			text_px = fit_px(label, bh * (st.unlocked and 0.21 or 0.22), bw * 0.86),
 			text_color = palette.WHITE })
 
 		local bs = bh * 0.34
@@ -81,8 +98,10 @@ function M:relayout(L)
 		if self.popup then tile.text(b.txt, "", 12) end
 	end
 	local hs = L.restart_size
-	tile.set(self.title, { x = L.title_pos.x, y = L.title_pos.y, w = math.min(L.header.w * 0.48, hs * 4.2), h = hs * 0.84,
-		tint = palette.WHITE, text = self.popup and "" or (self.title_text or ""), text_px = hs * 0.48, text_color = palette.CREAM })
+	local title_w = math.min(L.header.w * 0.48, hs * 4.2)
+	local title = self.popup and "" or (self.title_text or "")
+	tile.set(self.title, { x = L.title_pos.x, y = L.title_pos.y, w = title_w, h = hs * 0.84,
+		tint = palette.WHITE, text = title, text_px = fit_px(title, hs * 0.48, title_w * 0.86), text_color = palette.CREAM })
 	tile.set(self.restart.bg, { x = L.restart_pos.x, y = L.restart_pos.y, w = hs * 0.88, h = hs * 0.88, tint = palette.WHITE })
 	tile.set(self.restart.icon, { x = L.restart_pos.x, y = L.restart_pos.y, w = hs * 0.56, h = hs * 0.56, tint = palette.WHITE })
 	self.restart.rect = { x = L.restart_pos.x, y = L.restart_pos.y, w = math.max(48, hs), h = math.max(48, hs) }
@@ -214,7 +233,7 @@ function M:show_popup(title, options, info)
 	local top = L.h * 0.5 + total * 0.5
 	local head = tile.new(0.50, "ui_modal_head", "hud")
 	tile.set(head, { x = L.w * 0.5, y = top - h * 0.55, w = w + 12, h = h * 0.96, tint = palette.WHITE,
-		text = title, text_px = h * 0.48, text_color = palette.WHITE })
+		text = title, text_px = fit_px(title, h * 0.48, w * 0.86), text_color = palette.WHITE })
 	local extra = {}
 	if info then
 		local s = h * 1.5
@@ -232,8 +251,8 @@ function M:show_popup(title, options, info)
 		extra[#extra + 1] = box
 		for i, line in ipairs(info.lines) do
 			local t = tile.new(0.51, nil, "hud")
-			tile.set(t, { x = L.w * 0.5, y = lines_y - (i - 0.5) * h * 0.58, text = line, text_px = h * 0.36,
-				text_color = palette.WHITE })
+			tile.set(t, { x = L.w * 0.5, y = lines_y - (i - 0.5) * h * 0.58, text = line,
+				text_px = fit_px(line, h * 0.36, w * 0.88), text_color = palette.WHITE })
 			extra[#extra + 1] = t
 		end
 	end
@@ -241,8 +260,9 @@ function M:show_popup(title, options, info)
 		local y = top - h * 1.65 - info_h - (i - 0.5) * h * 1.25
 		local anim = (i == 1) and (o.icon == "icon_ad" and "ui_btn_gold" or "ui_btn_green") or "ui_btn_grey"
 		local bg = tile.new(0.52, anim, "hud")
+		local opt_w = w - (o.icon and h * 1.75 or w * 0.14)
 		tile.set(bg, { x = L.w * 0.5, y = y, w = w, h = h, tint = palette.WHITE,
-			text = o.text, text_px = h * 0.40, text_color = palette.WHITE })
+			text = o.text, text_px = fit_px(o.text, h * 0.40, opt_w), text_color = palette.WHITE })
 		local icon
 		if o.icon then
 			icon = tile.new(0.54, o.icon, "hud")
@@ -293,7 +313,7 @@ end
 
 function M:toast(text, x, y, color)
 	local L = self.L
-	local px = math.max(18, math.min(L.w * 0.055, 28))
+	local px = fit_px(text, math.max(18, math.min(L.w * 0.055, 28)), L.w * 0.9)
 	local t = tile.new(0.90, nil, "hud")
 	tile.set(t, { x = x, y = y, text = text, text_px = px, text_color = color or palette.CREAM })
 	juice.pop(t.id, 1)
@@ -322,7 +342,8 @@ end
 function M:banner(text, color)
 	local L = self.L
 	local t = tile.new(0.88, nil, "hud")
-	tile.set(t, { x = L.w * 0.5, y = L.h * 0.55, text = text, text_px = math.min(L.w * 0.085, 56), text_color = color or palette.GOLD })
+	tile.set(t, { x = L.w * 0.5, y = L.h * 0.55, text = text,
+		text_px = fit_px(text, math.min(L.w * 0.085, 56), L.w * 0.9), text_color = color or palette.GOLD })
 	juice.pop(t.id, 1)
 	timer.delay(1.2, false, function()
 		if t.alive == false or not go.exists(t.id) then return end
