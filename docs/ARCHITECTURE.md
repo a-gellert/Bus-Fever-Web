@@ -24,6 +24,7 @@ modules/
     bridge.lua          lazy loader for the Playgama Bridge Defold dependency
     ads.lua             Playgama Bridge wrapper: game_ready, gameplay start/stop, level messages,
                         interstitial gate, rewarded state machine, pause/audio events; no-op off-portal
+    leaderboards.lua    Playgama Bridge leaderboards: Yandex id "bus" = completed levels; auth + submit + fetch
     save.lua            Bridge Storage (key "progress"), async load; validated by meta/progress.lua
   view/                 Defold-side presentation, no rules
     layout.lua          portrait/landscape zones, lot->pixel transform (pure math)
@@ -32,7 +33,8 @@ modules/
     board_view.lua      backdrop, lot, bay pier, garages, belts, barriers, vehicles; sim events -> animations; picking
     queue_view.lua      passenger crowd on an open U ribbon: 3-4 abreast, big dots,
                         distant rows beyond the pool are simply off-screen, slide on boarding, "N LEFT"
-    hud.lua             header, coins, booster buttons, modal popups, tutorial hand, win banner
+    hud.lua             header (sound, leaderboard, restart, coins), booster buttons, modal popups,
+                        in-game leaderboard table, tutorial hand, win banner
     i18n.lua            UI strings en/ru/tr/de/es; language from Playgama platform / device, dev `bus.lang` override
     tile.lua            tile prefabs: 9-slice panels, images, text (one object type for UI)
     juice.lua           squash, lurch, shake, pop, flash, pulse, confetti
@@ -81,6 +83,7 @@ input -> level.script -> sim:tap / sim:use_* -> rules (state change)
 | Long buses and belt garages | l/xl carry 16/40; some late garages show their stack on a conveyor belt (same chained rules, readable visually) |
 | Coins + rewarded ads | level wins pay coins; booster refills, extra spots and "clear spots" can be bought or earned with a video; rewarded-only buttons hide when the portal doesn't support rewarded ads |
 | Playgama Bridge (Yandex Games) | one wrapper for ads, lifecycle, pause/audio and cloud saves; async storage restores progress before the first playable frame, then `game_ready`; Yandex config keeps extra external hosts off |
+| Yandex leaderboard "bus" | score = completed levels (`progress.level() - 1`), submitted on win/startup/open; own in-game table because Yandex leaderboards are `in_game`; guests read the table and can sign in from it |
 | World-space HUD (not GUI) for now | one coordinate system, no dependency; swap to Druid inside `view/hud.lua` only |
 | Own render script | exact pixel mapping for any window size and orientation |
 | Seeded `rng.lua` | the same level everywhere: in tests, in the browser, after a restart |
@@ -88,7 +91,7 @@ input -> level.script -> sim:tap / sim:use_* -> rules (state change)
 ## Rules for changes
 
 - `modules/sim/*` must stay pure: no `go`, `msg`, `vmath`, `sys`. Lua 5.1 subset (no `//`, no `goto`, no bit ops).
-- Portal SDK calls live only in `modules/platform/` (`ads.lua`, `save.lua`); views and sim never touch `bridge.*`. Bundle ships `res/web/playgama-bridge-config.json` and `/bridge/engine_template.html`.
+- Portal SDK calls live only in `modules/platform/` (`ads.lua`, `leaderboards.lua`, `save.lua`); views and sim never touch `bridge.*`. Bundle ships `res/web/playgama-bridge-config.json` and `/bridge/engine_template.html`.
 - Tuning goes into `config.lua` or `meta/levels.lua`, never into views.
 - New booster or vehicle feature: rules/boosters first, an event for the view, then a test if it can silently break solvability.
 - Switching buses rotate inside `rules.send`; the generator and solver must use the same rotation, and a turner's initial angle is never changed mid-disassembly.

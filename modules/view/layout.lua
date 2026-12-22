@@ -59,12 +59,13 @@ function M.compute(w, h, lot, n_bays, max_len)
 	end
 	L.button_size = { w = math.max(48, L.buttons.w / n * 0.9), h = math.max(48, L.buttons.h * 0.86) }
 
-	-- header: level title in the middle, restart on the right
+	-- header: level title in the middle, restart on the right; leaderboard mirrors the coin badge on the left
 	local hs = math.max(44, L.header.h)
 	L.title_pos = { x = L.header.x + L.header.w * 0.5, y = L.header.y + L.header.h * 0.5 }
 	L.restart_pos = { x = L.header.x + L.header.w - hs * 0.5, y = L.title_pos.y }
 	L.restart_size = hs
 	L.sound_pos = { x = L.header.x + hs * 0.5, y = L.title_pos.y }
+	L.leaderboard_pos = { x = L.sound_pos.x, y = L.title_pos.y - hs * 0.78 }
 	return L
 end
 

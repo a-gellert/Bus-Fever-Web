@@ -16,6 +16,7 @@ Web-first parking puzzle for HTML5 portals (Yandex Games first via Playgama Brid
 - `res/web/playgama-bridge-config.json`: Yandex Games platform settings (`platforms.yandex`, Playgama analytics off on Yandex to keep the bundle free of extra external hosts); it ships next to `index.html` in the bundle
 - `modules/platform/ads.lua`: `gameplay_start` / `gameplay_stop`, `game_ready`, level messages, interstitial from level 5 (150 s gap), rewarded ads, pause/audio events
 - `modules/platform/save.lua`: progress through `bridge.storage` (cloud saves on Yandex with an authorized player, local fallback off-portal)
+- `modules/platform/leaderboards.lua`: Yandex leaderboard `bus` on completed levels (Playgama config id `bus` -> `yandex: "bus"`); the trophy button under the sound button opens the in-game table, guests can sign in from it to submit their score
 - `modules/platform/bridge.lua`: lazy loader so pure-Lua tests don't need the Defold dependency
 - Locally Playgama Bridge uses its mock platform: no real ads, storage through the browser fallback; `?platform_id=yandex` forces the Yandex adapter for manual debugging when a Yandex SDK is available
 
@@ -30,6 +31,7 @@ Dev options (engine `--config=...`; in the browser smoke test as `?arg=--config=
 | `bus.start_level=N` | start at level N |
 | `bus.dev_popup=1` | open the Out of Spots popup right away |
 | `bus.dev_popup=2` | open the "+1 slot" video offer |
+| `bus.dev_leaderboard=1` | show the leaderboard button with demo entries (local testing without Yandex) |
 | `bus.autoplay=1` | the game plays itself with the solver plan (smoke tests) |
 | `bus.lang=ru` | force UI language: `en`, `ru`, `tr`, `de`, `es` |
 | `bus.skip_intro=1` | hide the booster intro popup |

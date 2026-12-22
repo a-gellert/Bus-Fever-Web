@@ -36,7 +36,7 @@ local function hit(r, x, y)
 end
 
 function M.new(L)
-	local self = setmetatable({ buttons = {}, popup = nil, state = {} }, M)
+	local self = setmetatable({ buttons = {}, popup = nil, state = {}, leaderboard_available = false }, M)
 	for _, name in ipairs(M.BOOSTERS) do
 		self.buttons[name] = {
 			bg = tile.new(Z, "ui_card", "hud"),
@@ -49,6 +49,7 @@ function M.new(L)
 	self.title = tile.new(Z, "ui_pill", "hud")
 	self.restart = { bg = tile.new(Z, "ui_pill", "hud"), icon = tile.new(Z + 0.01, "icon_restart", "hud") }
 	self.sound = { bg = tile.new(Z, "ui_pill", "hud"), icon = tile.new(Z + 0.01, "icon_sound", "hud") }
+	self.leaderboard = { bg = tile.new(Z, "ui_pill", "hud"), icon = tile.new(Z + 0.01, "icon_leaderboard", "hud") }
 	self.bar_bg = tile.new(Z, "ui_bar", "hud")
 	self.bar = tile.new(Z + 0.01, "ui_bar", "hud")
 	self.coin_bg = tile.new(Z, "ui_pill", "hud")
@@ -62,9 +63,10 @@ function M.new(L)
 	return self
 end
 
-function M:set(state, title)
+function M:set(state, title, leaderboard_available)
 	self.state = state
 	self.title_text = title
+	if leaderboard_available ~= nil then self.leaderboard_available = leaderboard_available and true or false end
 	self:relayout(self.L)
 end
 
@@ -109,9 +111,20 @@ function M:relayout(L)
 	tile.set(self.sound.icon, { x = L.sound_pos.x, y = L.sound_pos.y, w = hs * 0.58, h = hs * 0.58, tint = palette.WHITE,
 		anim = audio.is_user_muted() and "icon_mute" or "icon_sound" })
 	self.sound.rect = { x = L.sound_pos.x, y = L.sound_pos.y, w = math.max(48, hs), h = math.max(48, hs) }
+	tile.set(self.leaderboard.bg, { x = L.leaderboard_pos.x, y = L.leaderboard_pos.y, w = hs * 0.88, h = hs * 0.88, tint = palette.WHITE })
+	tile.set(self.leaderboard.icon, { x = L.leaderboard_pos.x, y = L.leaderboard_pos.y, w = hs * 0.56, h = hs * 0.56, tint = palette.WHITE })
+	tile.show(self.leaderboard.bg, self.leaderboard_available)
+	tile.show(self.leaderboard.icon, self.leaderboard_available)
+	self.leaderboard.rect = { x = L.leaderboard_pos.x, y = L.leaderboard_pos.y, w = math.max(48, hs), h = math.max(48, hs) }
 	self:set_progress(self.progress)
 	self:set_coins(self.coin_value)
-	if self.popup then self:show_popup(self.popup.title, self.popup.options, self.popup.info) end
+	if self.popup then
+		if self.popup.kind == "leaderboard" then
+			self:show_leaderboard(self.popup.view, self.popup.options)
+		else
+			self:show_popup(self.popup.title, self.popup.options, self.popup.info)
+		end
+	end
 	if self.hand_target then self:point(self.hand_target.x, self.hand_target.y) end
 end
 
@@ -199,6 +212,11 @@ function M:pick(x, y)
 		juice.pop(self.sound.bg.id, 1)
 		return "sound"
 	end
+	if self.leaderboard_available and hit(self.leaderboard.rect, x, y) then
+		juice.pop(self.leaderboard.bg.id, 1)
+		audio.play("tap")
+		return "leaderboard"
+	end
 	if hit(self.restart.rect, x, y) then
 		juice.pop(self.restart.bg.id, 1)
 		audio.play("tap")
@@ -216,6 +234,120 @@ function M:pick(x, y)
 			return "locked"
 		end
 	end
+end
+
+local function truncate(text, max_chars)
+	if char_count(text) <= max_chars then return text end
+	local out, c = {}, 0
+	for ch in string.gmatch(text, "[%z\1-\127\194-\244][\128-\191]*") do
+		if c >= max_chars - 3 then break end
+		out[#out + 1] = ch
+		c = c + 1
+	end
+	out[#out + 1] = "..."
+	return table.concat(out)
+end
+
+-- Leaderboard modal: own table for Yandex (in-game leaderboards type)
+function M:show_leaderboard(view, options)
+	self:hide_popup(true)
+	local L = self.L
+	options = options or {}
+	view = view or { status = "loading" }
+	local w = math.min(L.w * 0.86, 540)
+	local h = math.max(44, math.min(L.h * 0.062, 62))
+	local options_h = #options * h * 1.2
+	local row_slot = math.max(30, math.min(h * 0.88, 48))
+	local n_rows = 8
+	local function total_for(n) return h * 1.58 + n * row_slot + h * 0.12 + options_h + h * 0.05 end
+	while n_rows > 3 and total_for(n_rows) + h * 0.9 > L.h * 0.92 do n_rows = n_rows - 1 end
+	local status = view.status or "loading"
+	local entries = view.entries
+	local rows = {}
+	if status == "ok" and type(entries) == "table" then
+		for i = 1, math.min(#entries, n_rows) do rows[#rows + 1] = entries[i] end
+		if #rows == 0 then status = "empty" end
+	end
+	local list_slots = (status == "ok") and #rows or 1
+	local total = total_for(list_slots)
+	local dim = tile.new(0.45, nil, "hud")
+	tile.set(dim, { x = L.w * 0.5, y = L.h * 0.5, w = L.w, h = L.h, tint = palette.DIM })
+	local panel = tile.new(0.48, "ui_modal", "hud")
+	tile.set(panel, { x = L.w * 0.5, y = L.h * 0.5, w = w + 38, h = total + h * 0.9, tint = palette.WHITE })
+	local top = L.h * 0.5 + total * 0.5
+	local cx = L.w * 0.5
+	local head = tile.new(0.50, "ui_modal_head", "hud")
+	local title = i18n.get("LEADERBOARD")
+	tile.set(head, { x = cx, y = top - h * 0.55, w = w + 12, h = h * 0.96, tint = palette.WHITE,
+		text = title, text_px = fit_px(title, h * 0.48, w * 0.86), text_color = palette.WHITE })
+	local extra = {}
+	local sub_text = i18n.get("LEADERBOARD_SUB")
+	local sub = tile.new(0.50, nil, "hud")
+	tile.set(sub, { x = cx, y = top - h * 1.30, text = sub_text, text_px = fit_px(sub_text, h * 0.30, w * 0.84),
+		text_color = palette.BUTTON_NEUTRAL })
+	extra[#extra + 1] = sub
+	local row_top = top - h * 1.58
+	local rows_h = list_slots * row_slot
+	local rows_bottom = row_top - rows_h
+	if status == "ok" then
+		for i, e in ipairs(rows) do
+			local y = row_top - (i - 0.5) * row_slot
+			local rank = tonumber(e.rank) or i
+			local score = math.floor(tonumber(e.score) or 0)
+			local me = view.me_id ~= nil and e.id ~= nil and tostring(e.id) == tostring(view.me_id)
+			local bg = tile.new(0.52, me and "ui_btn_gold" or "ui_btn_grey", "hud")
+			tile.set(bg, { x = cx, y = y, w = w * 0.94, h = row_slot * 0.86, tint = palette.WHITE })
+			extra[#extra + 1] = bg
+			local rank_text = "#" .. tostring(rank)
+			local rank_color = palette.WHITE
+			if rank == 1 then rank_color = palette.GOLD
+			elseif rank == 2 then rank_color = palette.hex("e2e8f0")
+			elseif rank == 3 then rank_color = palette.hex("fbbf24") end
+			local rk = tile.new(0.53, nil, "hud")
+			tile.set(rk, { x = cx - w * 0.40, y = y, text = rank_text,
+				text_px = fit_px(rank_text, row_slot * 0.44, w * 0.14), text_color = rank_color })
+			extra[#extra + 1] = rk
+			local name = tostring(e.name or "")
+			if name == "" then name = i18n.get("LB_PLAYER") end
+			local name_px = row_slot * 0.46
+			local name_w = w * 0.48
+			name = truncate(name, math.max(4, math.floor(name_w / (0.58 * name_px))))
+			local nm = tile.new(0.53, nil, "hud")
+			tile.set(nm, { x = cx - w * 0.03, y = y, text = name,
+				text_px = fit_px(name, name_px, name_w), text_color = palette.WHITE })
+			extra[#extra + 1] = nm
+			local score_text = i18n.get("LB_LEVELS", { n = score })
+			local sc = tile.new(0.53, nil, "hud")
+			tile.set(sc, { x = cx + w * 0.38, y = y, text = score_text,
+				text_px = fit_px(score_text, row_slot * 0.42, w * 0.22), text_color = palette.WHITE })
+			extra[#extra + 1] = sc
+		end
+	else
+		local key = status == "loading" and "LB_LOADING" or (status == "error" and "LB_ERROR" or "LB_EMPTY")
+		local text = i18n.get(key)
+		local msg = tile.new(0.52, nil, "hud")
+		tile.set(msg, { x = cx, y = row_top - row_slot * 0.5, text = text,
+			text_px = fit_px(text, row_slot * 0.44, w * 0.86), text_color = palette.BUTTON_NEUTRAL })
+		extra[#extra + 1] = msg
+	end
+	local items = {}
+	for i, o in ipairs(options) do
+		local y = rows_bottom - h * 0.12 - h * 0.5 - (i - 1) * h * 1.2
+		local anim = o.style or ((i == 1) and "ui_btn_green" or "ui_btn_grey")
+		local bg = tile.new(0.52, anim, "hud")
+		local opt_w = w - (o.icon and h * 1.75 or w * 0.14)
+		tile.set(bg, { x = cx, y = y, w = w, h = h, tint = palette.WHITE,
+			text = o.text, text_px = fit_px(o.text, h * 0.40, opt_w), text_color = palette.WHITE })
+		local icon
+		if o.icon then
+			icon = tile.new(0.54, o.icon, "hud")
+			tile.set(icon, { x = cx - w * 0.5 + h * 0.6, y = y + 2, w = h * 0.58, h = h * 0.58, tint = palette.WHITE })
+		end
+		juice.pop(bg.id, 1)
+		items[i] = { bg = bg, icon = icon, action = o.action, rect = { x = cx, y = y, w = w, h = h } }
+	end
+	self.popup = { kind = "leaderboard", view = view, options = options, items = items, dim = dim, panel = panel, head = head, extra = extra }
+	self:relayout_labels()
 end
 
 function M:show_popup(title, options, info)
@@ -359,6 +491,7 @@ function M:delete()
 	end
 	tile.delete(self.title); tile.delete(self.restart.bg); tile.delete(self.restart.icon); tile.delete(self.hand)
 	tile.delete(self.sound.bg); tile.delete(self.sound.icon); tile.delete(self.bar_bg); tile.delete(self.bar)
+	tile.delete(self.leaderboard.bg); tile.delete(self.leaderboard.icon)
 	tile.delete(self.coin_bg); tile.delete(self.coin); tile.delete(self.coin_txt)
 end
 

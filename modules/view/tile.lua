@@ -24,7 +24,7 @@ local SIZES = {
 	slot = { 32, 96 }, slot_vip = { 32, 96 }, slot_locked = { 32, 96 },
 	garage = 64, backdrop = { 4, 256 }, ring = 64, hand = 64, spark = 16,
 	icon_vip = 128, icon_arrange = 128, icon_jumble = 128,
-	icon_restart = 64, icon_lock = 64, icon_ad = 64, disc = 64, ui_badge = 64,
+	icon_restart = 64, icon_lock = 64, icon_ad = 64, icon_leaderboard = 64, disc = 64, ui_badge = 64,
 	icon_sound = 64, icon_mute = 64, star = 96, stop = { 96, 128 },
 	bar = { 64, 16 }, ui_bar = { 64, 16 }, barrier = 64, coin = 96, belt = { 64, 32 },
 	bus_s = { 64, 36 }, bus_m = { 96, 36 }, bus_l = { 128, 36 },

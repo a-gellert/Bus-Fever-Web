@@ -144,6 +144,25 @@ png('ui_bar', 64, 16, (x, y) => {
   return [0.90, 0.94, 0.98, 0.96];
 });
 
+// 11. White trophy silhouette for the leaderboard header button (tinted in the HUD)
+png('icon_leaderboard', 64, 64, (x, y) => {
+  const top = 11, bot = 35;
+  let cup = 99;
+  if (y >= top && y <= bot) {
+    const t = (y - top) / (bot - top);
+    const hw = 16 - 13 * Math.pow(t, 2.2);
+    cup = Math.max(Math.abs(x - 32) - hw, top - y, y - bot);
+  }
+  const rim = rrect(x, y, 15, 9, 49, 17, 4);
+  const stem = rrect(x, y, 28.5, 34, 35.5, 49, 2);
+  const base1 = rrect(x, y, 21, 47, 43, 53, 2.5);
+  const base2 = rrect(x, y, 15, 52, 49, 59, 3.5);
+  const handleL = Math.max(Math.abs(Math.hypot(x - 14, y - 22) - 8.5) - 2.4, x - 17.5, 12 - y, y - 34);
+  const handleR = Math.max(Math.abs(Math.hypot(x - 50, y - 22) - 8.5) - 2.4, 46.5 - x, 12 - y, y - 34);
+  const d = Math.min(cup, rim, stem, base1, base2, handleL, handleR);
+  return [1, 1, 1, Math.max(0, Math.min(1, 0.5 - d))];
+});
+
 // Rebuild assets/game.atlas cleanly (UTF-8 without BOM) from all PNGs in assets/images EXCEPT palette_3d.png
 const imgs = fs.readdirSync(OUT)
   .filter(f => f.endsWith('.png') && f !== 'palette_3d.png')

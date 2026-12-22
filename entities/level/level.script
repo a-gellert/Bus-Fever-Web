@@ -4,6 +4,7 @@ local config = require("modules.config")
 local levels = require("modules.meta.levels")
 local progress = require("modules.meta.progress")
 local ads = require("modules.platform.ads")
+local leaderboards = require("modules.platform.leaderboards")
 local sim_mod = require("modules.sim.sim")
 local rules = require("modules.sim.rules")
 local solver = require("modules.sim.solver")
@@ -47,7 +48,7 @@ local function refresh_hud(self)
 			active = name == "vip" and self.vip_mode,
 		}
 	end
-	self.hud:set(s, i18n.get("LEVEL", { n = self.number }))
+	self.hud:set(s, i18n.get("LEVEL", { n = self.number }), leaderboards.available())
 	self.hud:set_coins(progress.coins())
 end
 
@@ -115,6 +116,7 @@ local function start(self, n)
 	self.vip_mode = false
 	self.finished = false
 	self.booster_offer = nil
+	self.lb_view = nil
 	self.free_rescue = n <= FREE_RESCUE_UNTIL
 	self.streak, self.last_board = 0, 0
 	refresh_hud(self)
@@ -293,7 +295,93 @@ local function rescued(self, how)
 	close_modal(self)
 end
 
+-- Leaderboard modal: Yandex leaderboards are in-game, so the game renders the table itself
+local function leaderboard_completed()
+	return math.max(0, progress.level() - 1)
+end
+
+local function lb_options()
+	local opts = {}
+	if leaderboards.authorization_supported() and not leaderboards.is_authorized() then
+		opts[#opts + 1] = { action = "lb_login", text = i18n.get("LB_LOGIN"), style = "ui_btn_gold" }
+	end
+	opts[#opts + 1] = { action = "lb_close", text = i18n.get("CLOSE"),
+		style = (#opts == 0) and "ui_btn_green" or "ui_btn_grey" }
+	return opts
+end
+
+local function show_leaderboard(self, view)
+	self.board:set_labels(false)
+	self.board:warn(false)
+	self.queue:set_counter_visible(false)
+	self.hud:point(nil)
+	self.hud:show_leaderboard(view, lb_options())
+end
+
+local function fetch_leaderboard(self, view)
+	leaderboards.fetch(function(entries)
+		if self.lb_view ~= view then return end
+		if entries == nil then
+			view.status = "error"
+		elseif #entries == 0 then
+			view.status = "empty"
+		else
+			view.status = "ok"
+			view.entries = entries
+		end
+		view.me_id = leaderboards.player_id()
+		if self.hud:is_modal() then show_leaderboard(self, view) end
+	end)
+end
+
+local function open_leaderboard(self)
+	if not leaderboards.available() then return end
+	local view = { status = "loading", entries = nil, me_id = leaderboards.player_id() }
+	self.lb_view = view
+	show_leaderboard(self, view)
+	local completed = leaderboard_completed()
+	if completed > 0 and leaderboards.is_authorized() then
+		leaderboards.submit(completed, function()
+			if self.lb_view == view then fetch_leaderboard(self, view) end
+		end)
+	else
+		fetch_leaderboard(self, view)
+	end
+end
+
+local function leaderboard_login(self)
+	local view = self.lb_view
+	if not view or not leaderboards.authorization_supported() then return end
+	leaderboards.authorize(function(ok)
+		if self.lb_view ~= view then return end
+		if not ok then
+			if self.hud:is_modal() then show_leaderboard(self, view) end
+			return
+		end
+		view.me_id = leaderboards.player_id()
+		local completed = leaderboard_completed()
+		if completed > 0 then
+			leaderboards.submit(completed, function()
+				if self.lb_view == view then fetch_leaderboard(self, view) end
+			end)
+		else
+			fetch_leaderboard(self, view)
+		end
+	end)
+end
+
 local function on_action(self, action)
+	if action == "leaderboard" then
+		open_leaderboard(self)
+		return
+	elseif action == "lb_close" then
+		self.lb_view = nil
+		close_modal(self)
+		return
+	elseif action == "lb_login" then
+		leaderboard_login(self)
+		return
+	end
 	if action == "sound" then
 		local muted = not audio.is_user_muted()
 		audio.set_user_muted(muted)
@@ -442,6 +530,7 @@ local function on_won(self)
 	self.hud:point(nil)
 	if self.number >= 2 then progress.set_tutorial_done() end
 	progress.complete_level(self.number)
+	leaderboards.submit(leaderboard_completed())
 	progress.add_coins(config.COIN_REWARD)
 	self.hud:set_coins(progress.coins())
 	ads.measure("coins_earned", { amount = config.COIN_REWARD, source = "level" })
@@ -537,6 +626,8 @@ function init(self)
 	progress.load(function()
 		audio.set_user_muted(progress.muted())
 		if self.dev_coins > 0 then progress.add_coins(self.dev_coins) end
+		local completed = leaderboard_completed()
+		if completed > 0 then leaderboards.submit(completed) end
 		start(self, dev_level > 0 and dev_level or progress.level())
 		-- dev: --config=bus.dev_popup=1 opens Out of Spots, =2 the "+" bay offer (screenshots)
 		print("[game] ready")
@@ -582,7 +673,7 @@ local function autoplay(self, dt)
 end
 
 function update(self, dt)
-	if ads.is_ad_active() or not self.sim then return end
+	if ads.is_ad_active() or not self.sim or self.lb_view then return end
 	if not self.ready_sent then
 		self.ready_sent = true
 		ads.game_ready() -- first playable frame is on screen: hide the host loading screen

@@ -11,6 +11,13 @@
         "useBuiltInOrientationPopup": false,
         "supportedOrientations": ["portrait", "landscape"]
     },
+    "leaderboards": [
+        {
+            "id": "bus",
+            "isMain": true,
+            "yandex": "bus"
+        }
+    ],
     "advertisement": {
         "useBuiltInErrorPopup": false
     }

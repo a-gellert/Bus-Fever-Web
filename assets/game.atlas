@@ -230,6 +230,9 @@ images {
   image: "/assets/images/icon_jumble.png"
 }
 images {
+  image: "/assets/images/icon_leaderboard.png"
+}
+images {
   image: "/assets/images/icon_lock.png"
 }
 images {
