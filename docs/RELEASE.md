@@ -4,7 +4,7 @@ Status 2026-12-21: Playgama Bridge v2.5.0 integrated (Yandex Games first), in-ga
 
 ## Done
 
-- [x] Playgama Bridge (`playgama/bridge-defold` v2.5.0) through `modules/platform/` only (`ads.lua`, `save.lua`, `bridge.lua`), HTML5 shell `/bridge/engine_template.html`, `bundle_resources = /res`
+- [x] Playgama Bridge (`bridge-defold` v2.5.0, vendored in `bridge/` as a local extension, no Fetch Libraries download) through `modules/platform/` only (`ads.lua`, `leaderboards.lua`, `save.lua`, `bridge.lua`), HTML5 shell `/bridge/engine_template.html`, `bundle_resources = /res`
 - [x] `res/web/playgama-bridge-config.json` ships next to `index.html`, preconfigured for `platforms.yandex`
 - [x] `game_ready` on the first playable frame; `gameplay_start` on the first board tap; `gameplay_stop` on win, on Out of Spots and before every ad; `level_started/completed/failed` messages
 - [x] Interstitial only between levels, from level 5; the 150 s gap is given to Bridge and also enforced as a break gate; a rewarded video counts as the break
@@ -26,7 +26,7 @@ Status 2026-12-21: Playgama Bridge v2.5.0 integrated (Yandex Games first), in-ga
 - [x] In-game UI localized in en, ru, tr, de, es (`modules/view/i18n.lua`, Nunito Black OFL with Cyrillic and Turkish glyphs, auto language via Playgama Bridge / device, `bus.lang` override); 40 localized store screenshots in `docs/store/screenshots/<lang>/` (4 scenes × 1080×1920 and 1920×1080), captured headlessly by `tools/web_screenshots.js`
 - [x] Bundle without pthread files: about 1.9 MB gzipped / 4.2 MB raw including the 400 KB Playgama bridge script
 - [x] Headless smoke on the release HTML5 build: no console errors, autoplay clears levels (`tools/web_smoke.js` mirrors SDK lifecycle messages)
-- [x] Licenses: Nunito Black (OFL, `assets/fonts/LICENSE-Nunito.txt`; Lilita One OFL kept in `assets/fonts/OFL.txt`); Bridge is MIT; all other art and audio generated in-repo
+- [x] Licenses: Nunito Black (OFL, `assets/fonts/LICENSE-Nunito.txt`; Lilita One OFL kept in `assets/fonts/OFL.txt`); Bridge is MIT (`bridge/LICENSE`); all other art and audio generated in-repo
 
 ## Before upload
 

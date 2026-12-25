@@ -21,7 +21,7 @@ modules/
     level_seeds.lua     per-level seed offsets picked by tools/tune_levels.js (generated)
     progress.lua        level, booster stock, tutorial flag (the only owner of save data; validates old saves)
   platform/
-    bridge.lua          lazy loader for the Playgama Bridge Defold dependency
+    bridge.lua          lazy loader for the vendored Playgama Bridge extension (`bridge/`)
     ads.lua             Playgama Bridge wrapper: game_ready, gameplay start/stop, level messages,
                         interstitial gate, rewarded state machine, pause/audio events; no-op off-portal
     leaderboards.lua    Playgama Bridge leaderboards: Yandex id "bus" = completed levels; auth + submit + fetch

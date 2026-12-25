@@ -2,7 +2,7 @@
 
 Web-first parking puzzle for HTML5 portals (Yandex Games first via Playgama Bridge). Tap a vehicle whose way out is clear. It parks at the stop, and passengers of its colour hop in. Keep the stop from filling up with the wrong colours.
 
-- Engine: Defold 1.14, HTML5 (wasm-web), Playgama Bridge (`bridge-defold` v2.5.0), Yandex Games config
+- Engine: Defold 1.14, HTML5 (wasm-web), vendored Playgama Bridge v2.5.0 (`bridge/`, MIT), Yandex Games config
 - Bundle: about 1.9 MB gzipped / 4.2 MB raw
 - Portrait and landscape, mouse and touch
 - UI localized in English, Russian, Turkish, German and Spanish (`modules/view/i18n.lua`, auto-detected through Playgama Bridge; `bus.lang` dev override)
@@ -12,7 +12,7 @@ Web-first parking puzzle for HTML5 portals (Yandex Games first via Playgama Brid
 
 ## Portal SDK (Playgama Bridge / Yandex Games)
 
-- `game.project`: dependency `playgama/bridge-defold` v2.5.0, HTML5 shell `/bridge/engine_template.html`, `bundle_resources = /res`
+- `bridge/`: Playgama Bridge (`bridge-defold` v2.5.0, MIT) vendored as a local Defold extension — no `Fetch Libraries` / GitHub download needed; HTML5 shell `/bridge/engine_template.html`
 - `res/web/playgama-bridge-config.json`: Yandex Games platform settings (`platforms.yandex`, Playgama analytics off on Yandex to keep the bundle free of extra external hosts); it ships next to `index.html` in the bundle
 - `modules/platform/ads.lua`: `gameplay_start` / `gameplay_stop`, `game_ready`, level messages, interstitial from level 5 (150 s gap), rewarded ads, pause/audio events
 - `modules/platform/save.lua`: progress through `bridge.storage` (cloud saves on Yandex with an authorized player, local fallback off-portal)
@@ -73,3 +73,4 @@ The bundle output must be outside `build/`. Upload the folder that holds `index.
 
 - Font: Nunito Black by the Nunito Project Authors, SIL Open Font License 1.1 (`assets/fonts/LICENSE-Nunito.txt`)
 - Sprites and sounds: generated procedurally by `tools/gen_placeholders.js` and `tools/gen_sounds.js`
+- Playgama Bridge v2.5.0: MIT (`bridge/LICENSE`), vendored in `bridge/`

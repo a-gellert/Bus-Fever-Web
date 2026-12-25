@@ -22,7 +22,6 @@ htmlfile = /bridge/engine_template.html
 
 [project]
 title = ParkPop
-dependencies#0 = https://github.com/playgama/bridge-defold/archive/refs/tags/v2.5.0.zip
 bundle_resources = /res
 
 [collection]

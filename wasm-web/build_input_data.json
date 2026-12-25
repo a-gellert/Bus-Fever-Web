@@ -1,18 +1,13 @@
 {
   "project_git" : {
-    "sha1" : "2a4f4d97857fe2faef4ed38a90302874a5cae09b",
+    "sha1" : "74991231c5392d75586463f2b23bb87e43d429e1",
     "origin" : "https://github.com/a-gellert/Bus-Fever-Web.git",
     "branch" : "master"
   },
   "bob_arguments" : {
-    "sha1" : "ee283d4dad9fa451dd6399d83602e1dc25133681",
-    "version" : "1.14.1",
-    "timestamp" : "2026-11-10 10:43:16"
+    "sha1" : "6e41e89fcfe6b560631b4387edbe3740c398f73c",
+    "version" : "1.14.2",
+    "timestamp" : "2026-12-11 10:31:38"
   },
-  "defold_sdk" : "ee283d4dad9fa451dd6399d83602e1dc25133681",
-  "dependencies" : [ {
-    "url" : "https://github.com/playgama/bridge-defold/archive/refs/tags/v2.5.0.zip",
-    "commit-sha1" : "dbf17ba96add658b4629b21f11d2b62c5907dede",
-    "payload-sha1" : "8a94b89d161d21852d45fb7eaeed9f4a7a5d2df5"
-  } ]
+  "defold_sdk" : "6e41e89fcfe6b560631b4387edbe3740c398f73c"
 }
