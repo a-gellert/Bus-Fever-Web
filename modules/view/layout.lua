@@ -59,13 +59,37 @@ function M.compute(w, h, lot, n_bays, max_len)
 	end
 	L.button_size = { w = math.max(48, L.buttons.w / n * 0.9), h = math.max(48, L.buttons.h * 0.86) }
 
-	-- header: level title in the middle, restart on the right; leaderboard mirrors the coin badge on the left
-	local hs = math.max(44, L.header.h)
-	L.title_pos = { x = L.header.x + L.header.w * 0.5, y = L.header.y + L.header.h * 0.5 }
-	L.restart_pos = { x = L.header.x + L.header.w - hs * 0.5, y = L.title_pos.y }
+	-- header: level title in the middle, sound (leaderboard under it) on the left,
+	-- restart (coin badge under it) on the right. One cell = one stacked row step (face 0.88 + gap 0.12),
+	-- so stacked buttons never overlap; the coin badge hangs from the same gap under restart.
+	local hs, top_y
+	if L.portrait then
+		local top_pad = math.max(4, h * 0.008)
+		hs = math.max(44, math.min(h * 0.047, w * 0.12))
+		top_y = h - top_pad - hs * 0.44
+		L.header = rect(screen.x + w * 0.03, top_y + hs * 0.44 - hs, w * 0.94, hs)
+	else
+		hs = math.max(44, L.header.h)
+		top_y = L.header.y + L.header.h - hs * 0.5
+		L.header = rect(L.header.x, top_y - hs * 0.5, L.header.w, hs)
+	end
+	local face, gap = hs * 0.88, hs * 0.12
 	L.restart_size = hs
-	L.sound_pos = { x = L.header.x + hs * 0.5, y = L.title_pos.y }
-	L.leaderboard_pos = { x = L.sound_pos.x, y = L.title_pos.y - hs * 0.78 }
+	L.header_face, L.header_gap = face, gap
+	L.title_pos = { x = L.header.x + L.header.w * 0.5, y = top_y }
+	L.title_w = math.min(L.header.w * 0.48, hs * 4.2)
+	L.sound_pos = { x = L.header.x + hs * 0.5, y = top_y }
+	L.leaderboard_pos = { x = L.sound_pos.x, y = top_y - face - gap }
+	L.restart_pos = { x = L.header.x + L.header.w - hs * 0.5, y = top_y }
+	local coin_w, coin_h = hs * 1.48, hs * 0.50
+	L.coin_size = { w = coin_w, h = coin_h }
+	L.coin_pos = {
+		x = L.restart_pos.x - coin_w * 0.5 + hs * 0.42,
+		y = top_y - face * 0.5 - gap - coin_h * 0.5,
+	}
+	L.bar_w = L.title_w * 0.78
+	L.bar_h = math.max(9, hs * 0.22)
+	L.bar_pos = { x = L.title_pos.x, y = top_y - hs * 0.42 - gap - L.bar_h * 0.5 }
 	return L
 end
 

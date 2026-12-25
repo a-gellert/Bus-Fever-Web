@@ -536,7 +536,7 @@ local function on_won(self)
 	ads.measure("coins_earned", { amount = config.COIN_REWARD, source = "level" })
 	local L = self.L
 	self.hud:banner(i18n.get("LEVEL_COMPLETE"), palette.GOLD)
-	self.hud:toast(i18n.get("COIN_TOAST", { n = config.COIN_REWARD }), L.restart_pos.x - L.restart_size * 0.4, L.title_pos.y - L.restart_size * 1.1, palette.GOLD)
+	self.hud:toast(i18n.get("COIN_TOAST", { n = config.COIN_REWARD }), L.coin_pos.x, L.coin_pos.y - L.coin_size.h * 0.5 - L.restart_size * 0.04, palette.GOLD)
 	juice.confetti(L.loop.x + L.loop.w * 0.5, L.loop.y + L.loop.h * 0.5, 36, math.max(10, L.unit * 0.5), palette.COLORS, spark)
 	local level_done, run = self.number, self.run
 	timer.delay(config.NEXT_LEVEL_DELAY, false, function()

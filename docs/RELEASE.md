@@ -26,7 +26,7 @@ Status 2026-12-21: Playgama Bridge v2.5.0 integrated (Yandex Games first), in-ga
 - [x] In-game UI localized in en, ru, tr, de, es (`modules/view/i18n.lua`, Nunito Black OFL with Cyrillic and Turkish glyphs, auto language via Playgama Bridge / device, `bus.lang` override); 40 localized store screenshots in `docs/store/screenshots/<lang>/` (4 scenes × 1080×1920 and 1920×1080), captured headlessly by `tools/web_screenshots.js`
 - [x] Bundle without pthread files: about 1.9 MB gzipped / 4.2 MB raw including the 400 KB Playgama bridge script
 - [x] Headless smoke on the release HTML5 build: no console errors, autoplay clears levels (`tools/web_smoke.js` mirrors SDK lifecycle messages)
-- [x] Licenses: Nunito Black (OFL, `assets/fonts/LICENSE-Nunito.txt`; Lilita One OFL kept in `assets/fonts/OFL.txt`); Bridge is MIT (`bridge/LICENSE`); all other art and audio generated in-repo
+- [x] Licenses: Nunito Black (OFL, `assets/fonts/LICENSE-Nunito.txt`; Lilita One OFL kept in `assets/fonts/OFL.txt`); Bridge is MIT (`bridge/LICENSE`); UI icons (sound, mute, trophy, restart, lock, video, coin, hand) come from the HyperCasual Game UI pack; all other art and audio generated in-repo
 
 ## Before upload
 

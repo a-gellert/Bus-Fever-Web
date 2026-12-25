@@ -95,27 +95,30 @@ function M:relayout(L)
 			tint = st.count > 0 and palette.BADGE or palette.BUTTON_OK,
 			text = st.count > 0 and tostring(st.count) or "+", text_px = bs * 0.68, text_color = palette.WHITE })
 		tile.show(b.badge, st.unlocked and not self.popup)
-		tile.set(b.lock, { x = p.x + bw * 0.43, y = p.y + bh * 0.43, w = bs, h = bs, tint = palette.WHITE })
+		tile.set(b.lock, { x = p.x + bw * 0.40, y = p.y + bh * 0.40, w = bs * 0.92, h = bs * 0.92,
+			tint = palette.BUTTON_NEUTRAL })
 		tile.show(b.lock, not st.unlocked)
 		if self.popup then tile.text(b.txt, "", 12) end
 	end
 	local hs = L.restart_size
-	local title_w = math.min(L.header.w * 0.48, hs * 4.2)
+	local face = L.header_face
+	local title_w = L.title_w
+	local hit_w, hit_h = math.max(48, hs), hs -- stacked rows are one cell apart: keep hit boxes non-overlapping
 	local title = self.popup and "" or (self.title_text or "")
 	tile.set(self.title, { x = L.title_pos.x, y = L.title_pos.y, w = title_w, h = hs * 0.84,
 		tint = palette.WHITE, text = title, text_px = fit_px(title, hs * 0.48, title_w * 0.86), text_color = palette.CREAM })
-	tile.set(self.restart.bg, { x = L.restart_pos.x, y = L.restart_pos.y, w = hs * 0.88, h = hs * 0.88, tint = palette.WHITE })
+	tile.set(self.restart.bg, { x = L.restart_pos.x, y = L.restart_pos.y, w = face, h = face, tint = palette.WHITE })
 	tile.set(self.restart.icon, { x = L.restart_pos.x, y = L.restart_pos.y, w = hs * 0.56, h = hs * 0.56, tint = palette.WHITE })
-	self.restart.rect = { x = L.restart_pos.x, y = L.restart_pos.y, w = math.max(48, hs), h = math.max(48, hs) }
-	tile.set(self.sound.bg, { x = L.sound_pos.x, y = L.sound_pos.y, w = hs * 0.88, h = hs * 0.88, tint = palette.WHITE })
+	self.restart.rect = { x = L.restart_pos.x, y = L.restart_pos.y, w = hit_w, h = hit_h }
+	tile.set(self.sound.bg, { x = L.sound_pos.x, y = L.sound_pos.y, w = face, h = face, tint = palette.WHITE })
 	tile.set(self.sound.icon, { x = L.sound_pos.x, y = L.sound_pos.y, w = hs * 0.58, h = hs * 0.58, tint = palette.WHITE,
 		anim = audio.is_user_muted() and "icon_mute" or "icon_sound" })
-	self.sound.rect = { x = L.sound_pos.x, y = L.sound_pos.y, w = math.max(48, hs), h = math.max(48, hs) }
-	tile.set(self.leaderboard.bg, { x = L.leaderboard_pos.x, y = L.leaderboard_pos.y, w = hs * 0.88, h = hs * 0.88, tint = palette.WHITE })
+	self.sound.rect = { x = L.sound_pos.x, y = L.sound_pos.y, w = hit_w, h = hit_h }
+	tile.set(self.leaderboard.bg, { x = L.leaderboard_pos.x, y = L.leaderboard_pos.y, w = face, h = face, tint = palette.WHITE })
 	tile.set(self.leaderboard.icon, { x = L.leaderboard_pos.x, y = L.leaderboard_pos.y, w = hs * 0.56, h = hs * 0.56, tint = palette.WHITE })
 	tile.show(self.leaderboard.bg, self.leaderboard_available)
 	tile.show(self.leaderboard.icon, self.leaderboard_available)
-	self.leaderboard.rect = { x = L.leaderboard_pos.x, y = L.leaderboard_pos.y, w = math.max(48, hs), h = math.max(48, hs) }
+	self.leaderboard.rect = { x = L.leaderboard_pos.x, y = L.leaderboard_pos.y, w = hit_w, h = hit_h }
 	self:set_progress(self.progress)
 	self:set_coins(self.coin_value)
 	if self.popup then
@@ -134,10 +137,9 @@ function M:set_coins(n)
 	local L = self.L
 	local hs = L.restart_size
 	local s = hs * 0.36
-	local pill_w = hs * 1.48
-	local cx = L.restart_pos.x - pill_w * 0.5 + hs * 0.42
-	local y = L.title_pos.y - hs * 0.78
-	tile.set(self.coin_bg, { x = cx, y = y, w = pill_w, h = hs * 0.50, tint = palette.WHITE })
+	local pill_w, pill_h = L.coin_size.w, L.coin_size.h
+	local cx, y = L.coin_pos.x, L.coin_pos.y
+	tile.set(self.coin_bg, { x = cx, y = y, w = pill_w, h = pill_h, tint = palette.WHITE })
 	tile.set(self.coin, { x = cx - pill_w * 0.28, y = y, w = s, h = s, tint = palette.WHITE })
 	local text = self.coin_value > 999 and "999" or tostring(self.coin_value)
 	tile.set(self.coin_txt, { x = cx + pill_w * 0.14, y = y, text = text, text_px = hs * 0.28, text_color = palette.CREAM })
@@ -151,13 +153,11 @@ end
 function M:set_progress(f)
 	self.progress = math.max(0, math.min(1, f or 0))
 	local L = self.L
-	local hs = L.restart_size
-	local w = math.min(L.header.w * 0.48, hs * 4.2) * 0.78
-	local h = math.max(9, hs * 0.22)
-	local y = L.title_pos.y - hs * 0.64
-	tile.set(self.bar_bg, { x = L.title_pos.x, y = y, w = w, h = h, tint = palette.hex("334155", 0.85) })
+	local w, h = L.bar_w, L.bar_h
+	local y = L.bar_pos.y
+	tile.set(self.bar_bg, { x = L.bar_pos.x, y = y, w = w, h = h, tint = palette.hex("334155", 0.85) })
 	local fw = math.max(h, w * self.progress)
-	tile.set(self.bar, { x = L.title_pos.x - w * 0.5 + fw * 0.5, y = y, w = fw, h = h, tint = palette.GOLD })
+	tile.set(self.bar, { x = L.bar_pos.x - w * 0.5 + fw * 0.5, y = y, w = fw, h = h, tint = palette.GOLD })
 	tile.show(self.bar_bg, not self.popup)
 	tile.show(self.bar, not self.popup and self.progress > 0)
 end

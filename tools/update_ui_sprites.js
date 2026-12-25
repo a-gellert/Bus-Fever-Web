@@ -144,24 +144,8 @@ png('ui_bar', 64, 16, (x, y) => {
   return [0.90, 0.94, 0.98, 0.96];
 });
 
-// 11. White trophy silhouette for the leaderboard header button (tinted in the HUD)
-png('icon_leaderboard', 64, 64, (x, y) => {
-  const top = 11, bot = 35;
-  let cup = 99;
-  if (y >= top && y <= bot) {
-    const t = (y - top) / (bot - top);
-    const hw = 16 - 13 * Math.pow(t, 2.2);
-    cup = Math.max(Math.abs(x - 32) - hw, top - y, y - bot);
-  }
-  const rim = rrect(x, y, 15, 9, 49, 17, 4);
-  const stem = rrect(x, y, 28.5, 34, 35.5, 49, 2);
-  const base1 = rrect(x, y, 21, 47, 43, 53, 2.5);
-  const base2 = rrect(x, y, 15, 52, 49, 59, 3.5);
-  const handleL = Math.max(Math.abs(Math.hypot(x - 14, y - 22) - 8.5) - 2.4, x - 17.5, 12 - y, y - 34);
-  const handleR = Math.max(Math.abs(Math.hypot(x - 50, y - 22) - 8.5) - 2.4, 46.5 - x, 12 - y, y - 34);
-  const d = Math.min(cup, rim, stem, base1, base2, handleL, handleR);
-  return [1, 1, 1, Math.max(0, Math.min(1, 0.5 - d))];
-});
+// Header/action icons (sound, mute, trophy, restart, lock, video ad, coin, hand) come from the
+// HyperCasual Game UI icon pack (see README credits); this script only rebuilds the glossy frames.
 
 // Rebuild assets/game.atlas cleanly (UTF-8 without BOM) from all PNGs in assets/images EXCEPT palette_3d.png
 const imgs = fs.readdirSync(OUT)
@@ -170,4 +154,4 @@ const imgs = fs.readdirSync(OUT)
 const atlas = imgs.map(f => `images {\n  image: "/assets/images/${f}"\n}`).join('\n') +
   '\nmargin: 0\nextrude_borders: 2\ninner_padding: 0\n';
 fs.writeFileSync(path.join(__dirname, '..', 'assets', 'game.atlas'), atlas, 'utf8');
-console.log(`Generated 10 glossy 9-slice UI sprites and updated game.atlas (${imgs.length} images).`);
+console.log(`Generated glossy 9-slice UI sprites and updated game.atlas (${imgs.length} images).`);

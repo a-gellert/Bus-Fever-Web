@@ -561,89 +561,8 @@ png('icon_jumble', 64, 64, (x, y) => {
   return [0.94, 0.96, 0.98, 1];
 });
 
-// Restart circular arrow
-png('icon_restart', 64, 64, (x, y) => {
-  const d = Math.abs(circle(x, y, 32, 34, 18.5));
-  const ang = Math.atan2(y - 34, x - 32);
-  const isArc = (d < 5.0 && !(ang > -1.9 && ang < -0.9));
-  if (isArc) {
-    if (d > 3.2) return [...OUTLINE, 1];
-    return [1, 1, 1, 1];
-  }
-  // Arrow head
-  const hx = 42, hy = 12;
-  if (y >= hy - 8 && y <= hy + 9 && x >= hx - 11 && x <= hx + 5 && (x - (hx - 11)) >= Math.abs(y - hy) * 0.9) {
-    if (Math.abs((x - (hx - 11)) - Math.abs(y - hy) * 0.9) < 1.8 || x > hx + 3.5) return [...OUTLINE, 1];
-    return [1, 1, 1, 1];
-  }
-  return null;
-});
-
-// Sound On / Off
-const speakerShape = (x, y) => (x >= 12 && x <= 22 && y >= 24 && y <= 40) ||
-  (x > 22 && x <= 36 && Math.abs(y - 32) <= 8 + (x - 22) * 0.9);
-
-png('icon_sound', 64, 64, (x, y) => {
-  if (speakerShape(x, y)) return [1, 1, 1, 1];
-  for (const r of [11, 19]) {
-    const d = Math.abs(Math.hypot(x - 36, y - 32) - r);
-    if (d < 3.0 && x > 38 && Math.abs(y - 32) < r * 0.8) return [1, 1, 1, 1];
-  }
-  return null;
-});
-
-png('icon_mute', 64, 64, (x, y) => {
-  if (speakerShape(x, y)) return [0.7, 0.75, 0.8, 1];
-  const a = Math.abs((x - 48) - (y - 32)), b = Math.abs((x - 48) + (y - 32));
-  if (Math.abs(x - 48) < 10 && Math.abs(y - 32) < 10 && (a < 3.5 || b < 3.5)) {
-    return [1.0, 0.3, 0.3, 1]; // Red mute cross
-  }
-  return null;
-});
-
-// Padlock icon
-png('icon_lock', 64, 64, (x, y) => {
-  // Shackle
-  const shackle = Math.abs(circle(x, y, 32, 27, 12)) - 3.5;
-  if (shackle < 0 && y < 30) return [0.92, 0.95, 0.98, 1];
-  // Lock body
-  const body = rrect(x, y, 13, 27, 51, 57, 7);
-  if (body < 0) {
-    if (body > -2.0) return [...OUTLINE, 1];
-    // Keyhole
-    if (circle(x, y, 32, 39, 4.2) < 0 || (Math.abs(x - 32) < 2.2 && y > 39 && y < 48)) return [...OUTLINE, 1];
-    return [1.0, 0.85, 0.25, 1]; // Gold padlock body
-  }
-  return null;
-});
-
-// Video Ad Icon
-png('icon_ad', 64, 64, (x, y) => {
-  const d = rrect(x, y, 6, 12, 58, 52, 10);
-  if (d > 0) return null;
-  if (d > -2.5) return [...OUTLINE, 1];
-  // Play triangle
-  if (x >= 24 && x <= 44 && Math.abs(y - 32) <= (44 - x) * 0.65) return [...OUTLINE, 1];
-  return [1.0, 0.85, 0.25, 1];
-});
-
-// 3D Golden Coin
-png('coin', 64, 64, (x, y) => {
-  const d = circle(x, y, 32, 32, 29);
-  if (d > 0) return null;
-  if (d > -2.5) return [...OUTLINE, 1];
-  // Inner stamped ring
-  const inner = Math.abs(circle(x, y, 32, 32, 21));
-  if (inner < 2.2) return [0.85, 0.65, 0.1, 1];
-  // Center star
-  const a = Math.atan2(y - 32, x - 32), r = Math.hypot(x - 32, y - 32);
-  const k = Math.cos(((a + Math.PI / 2) * 5) % (2 * Math.PI) - Math.PI);
-  if (r < 7 + 7 * Math.pow(Math.max(0, (k + 1) / 2), 2)) {
-    return [1.0, 0.95, 0.6, 1];
-  }
-  // Coin gold gradient
-  return y < 24 ? [1.0, 0.90, 0.35, 1] : [0.95, 0.75, 0.15, 1];
-});
+// Header / action icons (icon_restart, icon_sound, icon_mute, icon_lock, icon_ad, coin, hand)
+// come from the HyperCasual Game UI icon pack and are committed in assets/images as-is.
 
 // 3D Praise Star
 png('star', 64, 64, (x, y) => {
@@ -701,16 +620,6 @@ png('backdrop', 4, 256, (x, y) => {
   }
   const k = (t - 0.55) / 0.45;
   return [...lerpColor(mid, bot, k), 1];
-});
-
-// Tutorial Hand
-png('hand', 64, 64, (x, y) => {
-  const finger = rrect(x, y, 24, 2, 36, 34, 6);
-  const palm = rrect(x, y, 16, 26, 50, 62, 12);
-  const d = Math.min(finger, palm);
-  if (d > 0) return null;
-  if (d > -2.5) return [...OUTLINE, 1];
-  return [1, 1, 1, 1];
 });
 
 // Sparkle particle
