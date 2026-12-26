@@ -70,8 +70,6 @@ Assets are made by scripts, nothing is drawn by hand:
 | sounds, music | `node tools/gen_sounds.js`, `node tools/gen_music.js` (needs ffmpeg) |
 | font glyphs | `node tools/gen_font.js` after any change of the texts |
 
-`gen_placeholders.js`, `update_ground_sprites.js` and `update_ui_sprites.js` belong to the old flat look and would overwrite the new pictures: do not run them.
-
 `yandex.zip` has `index.html` and `playgama-bridge-config.json` at its root: upload it as it is. Everything in the browser tests is headless, no window opens on the desktop.
 
 ## Docs

@@ -1,10 +1,9 @@
 {
   "name": "bus-tools",
   "private": true,
-  "description": "Dev tools: placeholder art, headless Lua tests for modules/sim",
+  "description": "Dev tools: art and sound generators, headless tests",
   "scripts": {
-    "test": "node run_tests.js",
-    "placeholders": "node gen_placeholders.js"
+    "test": "node run_tests.js"
   },
   "devDependencies": {
     "fengari": "0.1.4",
