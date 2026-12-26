@@ -29,10 +29,10 @@ function M.pop(id, base_scale)
 	go.animate(id, "scale", go.PLAYBACK_ONCE_FORWARD, vmath.vector3(base_scale, base_scale, base_scale), go.EASING_OUTBACK, 0.25)
 end
 
--- White flash on a sprite, back to `tint`
+-- A lighter moment, back to `tint`. Never plain white: people board so fast that a bus would stay white
 function M.flash(sprite_url, tint)
 	go.cancel_animations(sprite_url, "tint")
-	go.set(sprite_url, "tint", vmath.vector4(1, 1, 1, 1))
+	go.set(sprite_url, "tint", vmath.lerp(0.32, tint, vmath.vector4(1, 1, 1, 1)))
 	go.animate(sprite_url, "tint", go.PLAYBACK_ONCE_FORWARD, tint, go.EASING_OUTQUAD, 0.25)
 end
 

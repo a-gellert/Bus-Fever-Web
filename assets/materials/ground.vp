@@ -1,0 +1,19 @@
+#version 140
+
+in highp vec4 position;
+
+out highp vec2 var_p;
+
+uniform vs_uniforms
+{
+    highp mat4 mtx_world;
+    highp mat4 mtx_view;
+    highp mat4 mtx_proj;
+};
+
+void main()
+{
+    vec4 p = mtx_world * vec4(position.xyz, 1.0);
+    var_p = p.xy;
+    gl_Position = mtx_proj * (mtx_view * p);
+}

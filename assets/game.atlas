@@ -2,220 +2,10 @@ images {
   image: "/assets/images/arrow.png"
 }
 images {
-  image: "/assets/images/backdrop.png"
-}
-images {
-  image: "/assets/images/bar.png"
-}
-images {
-  image: "/assets/images/barrier.png"
-}
-images {
-  image: "/assets/images/belt.png"
-}
-images {
-  image: "/assets/images/bus_l.png"
-}
-images {
-  image: "/assets/images/bus_l_1.png"
-}
-images {
-  image: "/assets/images/bus_l_2.png"
-}
-images {
-  image: "/assets/images/bus_l_3.png"
-}
-images {
-  image: "/assets/images/bus_l_4.png"
-}
-images {
-  image: "/assets/images/bus_l_5.png"
-}
-images {
-  image: "/assets/images/bus_l_6.png"
-}
-images {
-  image: "/assets/images/bus_l_7.png"
-}
-images {
-  image: "/assets/images/bus_l_8.png"
-}
-images {
-  image: "/assets/images/bus_l_9.png"
-}
-images {
-  image: "/assets/images/bus_l_hidden.png"
-}
-images {
-  image: "/assets/images/bus_limo.png"
-}
-images {
-  image: "/assets/images/bus_limo_1.png"
-}
-images {
-  image: "/assets/images/bus_limo_2.png"
-}
-images {
-  image: "/assets/images/bus_limo_3.png"
-}
-images {
-  image: "/assets/images/bus_limo_4.png"
-}
-images {
-  image: "/assets/images/bus_limo_5.png"
-}
-images {
-  image: "/assets/images/bus_limo_6.png"
-}
-images {
-  image: "/assets/images/bus_limo_7.png"
-}
-images {
-  image: "/assets/images/bus_limo_8.png"
-}
-images {
-  image: "/assets/images/bus_limo_9.png"
-}
-images {
-  image: "/assets/images/bus_limo_hidden.png"
-}
-images {
-  image: "/assets/images/bus_m.png"
-}
-images {
-  image: "/assets/images/bus_m_1.png"
-}
-images {
-  image: "/assets/images/bus_m_2.png"
-}
-images {
-  image: "/assets/images/bus_m_3.png"
-}
-images {
-  image: "/assets/images/bus_m_4.png"
-}
-images {
-  image: "/assets/images/bus_m_5.png"
-}
-images {
-  image: "/assets/images/bus_m_6.png"
-}
-images {
-  image: "/assets/images/bus_m_7.png"
-}
-images {
-  image: "/assets/images/bus_m_8.png"
-}
-images {
-  image: "/assets/images/bus_m_9.png"
-}
-images {
-  image: "/assets/images/bus_m_hidden.png"
-}
-images {
-  image: "/assets/images/bus_s.png"
-}
-images {
-  image: "/assets/images/bus_s_1.png"
-}
-images {
-  image: "/assets/images/bus_s_2.png"
-}
-images {
-  image: "/assets/images/bus_s_3.png"
-}
-images {
-  image: "/assets/images/bus_s_4.png"
-}
-images {
-  image: "/assets/images/bus_s_5.png"
-}
-images {
-  image: "/assets/images/bus_s_6.png"
-}
-images {
-  image: "/assets/images/bus_s_7.png"
-}
-images {
-  image: "/assets/images/bus_s_8.png"
-}
-images {
-  image: "/assets/images/bus_s_9.png"
-}
-images {
-  image: "/assets/images/bus_s_hidden.png"
-}
-images {
-  image: "/assets/images/bus_xl.png"
-}
-images {
-  image: "/assets/images/bus_xl_1.png"
-}
-images {
-  image: "/assets/images/bus_xl_2.png"
-}
-images {
-  image: "/assets/images/bus_xl_3.png"
-}
-images {
-  image: "/assets/images/bus_xl_4.png"
-}
-images {
-  image: "/assets/images/bus_xl_5.png"
-}
-images {
-  image: "/assets/images/bus_xl_6.png"
-}
-images {
-  image: "/assets/images/bus_xl_7.png"
-}
-images {
-  image: "/assets/images/bus_xl_8.png"
-}
-images {
-  image: "/assets/images/bus_xl_9.png"
-}
-images {
-  image: "/assets/images/bus_xl_hidden.png"
-}
-images {
   image: "/assets/images/coin.png"
 }
 images {
-  image: "/assets/images/disc.png"
-}
-images {
-  image: "/assets/images/dot.png"
-}
-images {
-  image: "/assets/images/dot_1.png"
-}
-images {
-  image: "/assets/images/dot_2.png"
-}
-images {
-  image: "/assets/images/dot_3.png"
-}
-images {
-  image: "/assets/images/dot_4.png"
-}
-images {
-  image: "/assets/images/dot_5.png"
-}
-images {
-  image: "/assets/images/dot_6.png"
-}
-images {
-  image: "/assets/images/dot_7.png"
-}
-images {
-  image: "/assets/images/dot_8.png"
-}
-images {
-  image: "/assets/images/dot_9.png"
-}
-images {
-  image: "/assets/images/garage.png"
+  image: "/assets/images/glow.png"
 }
 images {
   image: "/assets/images/hand.png"
@@ -227,6 +17,12 @@ images {
   image: "/assets/images/icon_arrange.png"
 }
 images {
+  image: "/assets/images/icon_check.png"
+}
+images {
+  image: "/assets/images/icon_crown.png"
+}
+images {
   image: "/assets/images/icon_jumble.png"
 }
 images {
@@ -236,10 +32,25 @@ images {
   image: "/assets/images/icon_lock.png"
 }
 images {
+  image: "/assets/images/icon_music.png"
+}
+images {
+  image: "/assets/images/icon_music_off.png"
+}
+images {
   image: "/assets/images/icon_mute.png"
 }
 images {
+  image: "/assets/images/icon_person.png"
+}
+images {
+  image: "/assets/images/icon_plus.png"
+}
+images {
   image: "/assets/images/icon_restart.png"
+}
+images {
+  image: "/assets/images/icon_settings.png"
 }
 images {
   image: "/assets/images/icon_sound.png"
@@ -248,25 +59,19 @@ images {
   image: "/assets/images/icon_vip.png"
 }
 images {
+  image: "/assets/images/leaf.png"
+}
+images {
+  image: "/assets/images/petal.png"
+}
+images {
+  image: "/assets/images/puff.png"
+}
+images {
   image: "/assets/images/ring.png"
 }
 images {
   image: "/assets/images/round.png"
-}
-images {
-  image: "/assets/images/shadow_l.png"
-}
-images {
-  image: "/assets/images/shadow_limo.png"
-}
-images {
-  image: "/assets/images/shadow_m.png"
-}
-images {
-  image: "/assets/images/shadow_s.png"
-}
-images {
-  image: "/assets/images/shadow_xl.png"
 }
 images {
   image: "/assets/images/slot.png"
@@ -281,10 +86,10 @@ images {
   image: "/assets/images/spark.png"
 }
 images {
-  image: "/assets/images/star.png"
+  image: "/assets/images/spot.png"
 }
 images {
-  image: "/assets/images/stop.png"
+  image: "/assets/images/star.png"
 }
 images {
   image: "/assets/images/turn.png"
@@ -296,6 +101,9 @@ images {
   image: "/assets/images/ui_bar.png"
 }
 images {
+  image: "/assets/images/ui_bar_fill.png"
+}
+images {
   image: "/assets/images/ui_btn_gold.png"
 }
 images {
@@ -303,6 +111,9 @@ images {
 }
 images {
   image: "/assets/images/ui_btn_grey.png"
+}
+images {
+  image: "/assets/images/ui_btn_red.png"
 }
 images {
   image: "/assets/images/ui_card.png"

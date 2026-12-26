@@ -1,0 +1,197 @@
+name: "ground"
+tags: "ground"
+vertex_program: "/assets/materials/ground.vp"
+fragment_program: "/assets/materials/ground.fp"
+vertex_space: VERTEX_SPACE_LOCAL
+vertex_constants {
+  name: "mtx_world"
+  type: CONSTANT_TYPE_WORLD
+}
+vertex_constants {
+  name: "mtx_view"
+  type: CONSTANT_TYPE_VIEW
+}
+vertex_constants {
+  name: "mtx_proj"
+  type: CONSTANT_TYPE_PROJECTION
+}
+fragment_constants {
+  name: "ground_a"
+  type: CONSTANT_TYPE_USER
+  value {
+    x: 0.55
+    y: 0.83
+    z: 0.36
+    w: 1.0
+  }
+}
+fragment_constants {
+  name: "ground_b"
+  type: CONSTANT_TYPE_USER
+  value {
+    x: 0.5
+    y: 0.78
+    z: 0.32
+    w: 1.0
+  }
+}
+fragment_constants {
+  name: "speck_a"
+  type: CONSTANT_TYPE_USER
+  value {
+    x: 1.0
+    y: 1.0
+    z: 1.0
+    w: 0.1
+  }
+}
+fragment_constants {
+  name: "speck_b"
+  type: CONSTANT_TYPE_USER
+  value {
+    x: 1.0
+    y: 0.9
+    z: 0.4
+    w: 0.0
+  }
+}
+fragment_constants {
+  name: "pattern"
+  type: CONSTANT_TYPE_USER
+  value {
+    x: 90.0
+    y: 0.8
+    z: 40.0
+    w: 0.2
+  }
+}
+fragment_constants {
+  name: "pattern2"
+  type: CONSTANT_TYPE_USER
+  value {
+    x: 40.0
+    y: 0.0
+    z: 40.0
+    w: 3.0
+  }
+}
+fragment_constants {
+  name: "road"
+  type: CONSTANT_TYPE_USER
+  value {
+    x: 0.4
+    y: 0.45
+    z: 0.52
+    w: 1.0
+  }
+}
+fragment_constants {
+  name: "road_edge"
+  type: CONSTANT_TYPE_USER
+  value {
+    x: 0.95
+    y: 0.96
+    z: 0.98
+    w: 1.0
+  }
+}
+fragment_constants {
+  name: "road_line"
+  type: CONSTANT_TYPE_USER
+  value {
+    x: 1.0
+    y: 1.0
+    z: 1.0
+    w: 0.5
+  }
+}
+fragment_constants {
+  name: "lot_a"
+  type: CONSTANT_TYPE_USER
+  value {
+    x: 0.86
+    y: 0.9
+    z: 0.94
+    w: 1.0
+  }
+}
+fragment_constants {
+  name: "lot_b"
+  type: CONSTANT_TYPE_USER
+  value {
+    x: 0.84
+    y: 0.88
+    z: 0.93
+    w: 1.0
+  }
+}
+fragment_constants {
+  name: "lot_line"
+  type: CONSTANT_TYPE_USER
+  value {
+    x: 1.0
+    y: 1.0
+    z: 1.0
+    w: 1.0
+  }
+}
+fragment_constants {
+  name: "lot"
+  type: CONSTANT_TYPE_USER
+  value {
+    x: 270.0
+    y: 330.0
+    z: 250.0
+    w: 210.0
+  }
+}
+fragment_constants {
+  name: "band"
+  type: CONSTANT_TYPE_USER
+  value {
+    x: 270.0
+    y: 660.0
+    z: 900.0
+    w: 80.0
+  }
+}
+fragment_constants {
+  name: "size"
+  type: CONSTANT_TYPE_USER
+  value {
+    x: 30.0
+    y: 42.0
+    z: 6.0
+    w: 0.06
+  }
+}
+fragment_constants {
+  name: "water"
+  type: CONSTANT_TYPE_USER
+  value {
+    x: 0.0
+    y: 1.0
+    z: 9000.0
+    w: 0.0
+  }
+}
+fragment_constants {
+  name: "water_color"
+  type: CONSTANT_TYPE_USER
+  value {
+    x: 0.3
+    y: 0.75
+    z: 0.9
+    w: 1.0
+  }
+}
+fragment_constants {
+  name: "clock"
+  type: CONSTANT_TYPE_USER
+  value {
+    x: 0.0
+    y: 0.0
+    z: 0.0
+    w: 0.0
+  }
+}

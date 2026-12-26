@@ -1,0 +1,21 @@
+#version 140
+
+// The same models once more, pressed flat onto the ground along the sun rays.
+
+in highp vec4 position;
+in highp mat4 mtx_world;
+
+uniform vs_uniforms
+{
+    highp mat4 mtx_view;
+    highp mat4 mtx_proj;
+    mediump vec4 shadow_dir; // xy: shift per unit of height
+};
+
+void main()
+{
+    vec4 p = mtx_world * vec4(position.xyz, 1.0);
+    p.xy += shadow_dir.xy * max(p.z, 0.0);
+    p.z = 0.0;
+    gl_Position = mtx_proj * (mtx_view * p);
+}

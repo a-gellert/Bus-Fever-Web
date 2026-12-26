@@ -9,23 +9,26 @@ local M = {}
 
 M.HANDMADE = {}
 
--- per-level seed offsets picked by tools/tune_levels.lua (missing file or level = raw seed)
-local ok_seeds, seeds = pcall(require, "modules.meta.level_seeds")
-M.SEEDS = ok_seeds and seeds or {}
+-- Per-level seed offsets picked by tools/tune_levels.lua. A plain require on purpose: the Defold builder
+-- packs only the modules it finds in such lines, inside pcall(require, ...) it misses the file.
+M.SEEDS = require("modules.meta.level_seeds")
 
 -- 0..1 inside a 5-level tooth: 3 rising, 4 = peak, 5 = breather
 local TOOTH = { 0.2, 0.4, 0.6, 1.0, 0.0 }
 
 -- Gentle, well-paced first levels: tight lots with real blockers, smooth ramp into window=2 and VIP
 local INTRO = {
-	{ count = 8,  colors = 3, window = 1, lot = { w = 7,  h = 8  }, size_weights = { s = 5, m = 3, l = 0 } },
-	{ count = 10, colors = 3, window = 2, lot = { w = 8,  h = 10 }, size_weights = { s = 4, m = 4, l = 0 } },
-	{ count = 11, colors = 4, window = 2, lot = { w = 9,  h = 11 }, size_weights = { s = 3, m = 4, l = 1 } },
-	{ count = 12, colors = 4, window = 2, lot = { w = 10, h = 12 }, size_weights = { s = 3, m = 4, l = 2 } },
+	{ template = "grid",     count = 8,  colors = 3, window = 1, size_weights = { s = 5, m = 3 } },
+	{ template = "windmill", count = 10, colors = 3, window = 2, size_weights = { s = 4, m = 4 } },
+	{ template = "frames",   count = 11, colors = 4, window = 2, size_weights = { s = 3, m = 4, l = 1 } },
+	{ template = "diagonal", count = 12, colors = 4, window = 2, size_weights = { s = 3, m = 4, l = 2 } },
 }
 
--- 7 long, so shapes don't line up with the 5-level tooth
-local SHAPES = { "grid", "frames", "diagonal", "rings", "grid", "fan", "diagonal" }
+-- 23 shapes: a prime number, so a shape meets every step of the 5-level tooth and every location.
+-- Neighbours differ in kind: straight lanes, round shapes, slanted rows, figures.
+local SHAPES = { "rings", "herringbone", "hexagon", "basket", "heart", "carpark", "galaxy", "diagonal", "wheel", "arrows",
+	"clover", "grid", "spiral", "bowtie", "windmill", "rainbow", "diamond", "zigzag", "sun", "frames", "star", "waves", "fan" }
+M.SHAPES = SHAPES
 
 local MAX_COUNT = 42 -- dense late lots: long buses and up to 9 colours
 
@@ -45,7 +48,7 @@ function M.params(n)
 	local wide = peak and n >= 30 -- 3 vehicles mixed in the queue: only late peaks, with a 5th bay
 	local p = {
 		seed = 1000 + n * 7717 + (M.SEEDS[n] or 0),
-		template = n <= 3 and "grid" or SHAPES[(n - 1) % #SHAPES + 1],
+		template = SHAPES[(n - 5) % #SHAPES + 1],
 		count = math.min(MAX_COUNT, math.floor(11 + t * 11 + base * 15)),
 		colors = math.min(9, math.floor(3 + t * 2.5 + base * 2.5)),
 		window = wide and 3 or 2,
@@ -65,29 +68,29 @@ function M.params(n)
 	if wide then p.colors = math.max(p.colors, 6) end
 	local intro = INTRO[n]
 	if intro then
-		p.count, p.colors, p.window = intro.count, intro.colors, intro.window
+		p.template, p.count, p.colors, p.window = intro.template, intro.count, intro.colors, intro.window
 		p.hidden, p.turners, p.barriers, p.garages = 0, 0, 0, 0
-		p.lot = intro.lot
-	elseif p.count <= 10 then
-		p.lot = { w = 8, h = 10 }
-	elseif p.count <= 17 then
-		p.lot = { w = 11, h = 14 }
-	elseif p.count <= 30 then
-		p.lot = { w = 13, h = 17 }
-	else
-		p.lot = { w = 15, h = 20 }
 	end
-	-- long party buses from level 12; limo-sized only on big lots
+	-- long party buses from level 12, limousines from 28
 	p.size_weights = { s = 3, m = 4, l = 2 }
-	if p.lot.w >= 11 and n >= 12 then p.size_weights.xl = 1.1 end
-	if p.lot.w >= 15 and n >= 28 then p.size_weights.limo = 0.5 end
+	if n >= 12 then p.size_weights.xl = 1.1 end
+	if n >= 28 then p.size_weights.limo = 0.5 end
 	if intro then p.size_weights = intro.size_weights end
 	return p
 end
 
+-- The curve is flat after level 81, so shapes and teeth repeat every 23 * 5 levels. Past the tuned
+-- range the last such lap is played again: nobody meets a level with an unchecked fail rate.
+local LAP = #SHAPES * #TOOTH
+function M.source(n)
+	local tuned = #M.SEEDS
+	if n <= tuned or tuned < 81 + LAP - 1 then return n end
+	return tuned - LAP + 1 + (n - tuned - 1) % LAP
+end
+
 function M.get(n)
 	if M.HANDMADE[n] then return M.HANDMADE[n] end
-	local level = level_gen.generate(M.params(n))
+	local level = level_gen.generate(M.params(M.source(n)))
 	level.number = n
 	return level
 end

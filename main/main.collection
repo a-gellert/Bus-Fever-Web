@@ -7,4 +7,12 @@ instances {
   id: "audio"
   prototype: "/entities/audio/audio.go"
 }
+instances {
+  id: "ground"
+  prototype: "/entities/ground/ground.go"
+}
+instances {
+  id: "walkway"
+  prototype: "/entities/ground/walkway.go"
+}
 scale_along_z: 0

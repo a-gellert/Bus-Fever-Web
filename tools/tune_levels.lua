@@ -10,7 +10,7 @@ local rng = require("modules.sim.rng")
 local N = tonumber(os.getenv("LEVELS") or 100)
 local START = tonumber(os.getenv("START") or 1)
 local END = tonumber(os.getenv("END") or N)
-local CANDIDATES, RUNS = 14, 12
+local CANDIDATES, RUNS = 60, 48
 
 -- target casual fail rate by tooth position (eased in early levels for strong onboarding retention)
 local TARGET = { [0.2] = 0.15, [0.4] = 0.25, [0.6] = 0.35, [1.0] = 0.55, [0.0] = 0.05 }
@@ -37,14 +37,17 @@ for n = START, math.min(END, N) do
 		p.seed = p.seed + k * 104729
 		local lv = level_gen.generate(p)
 		local st = rules.new(lv)
-		local fails = 0
+		local fails, played = 0, 0
 		for r = 1, RUNS do
 			if not solver.play_casual(st, rng.new(n * 1000 + r), 40, 8) then fails = fails + 1 end
+			played = r
+			-- clearly off after a dozen games: the next seed is a better use of time
+			if r == 12 and math.abs(fails / r - target) > 0.3 then break end
 		end
-		local rate = fails / RUNS
+		local rate = fails / played
 		local err = math.abs(rate - target)
 		if not best_err or err < best_err then best_k, best_err, best_rate = k, err, rate end
-		if err < 0.05 then break end
+		if err < 0.03 then break end
 	end
 	lines[#lines + 1] = string.format("\t[%d] = %d, -- fail %d%% (target %d%%)", n, best_k * 104729,
 		math.floor(best_rate * 100 + 0.5), math.floor(target * 100 + 0.5))

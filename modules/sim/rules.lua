@@ -145,13 +145,14 @@ end
 
 -- Switching buses (the round arrow) turn 90 degrees whenever another bus is sent out.
 -- They are part of the puzzle: the same tap can open one lane and close another.
+-- Half a turn: a quarter would put the bus on top of its neighbours
 function M.rotate_turners(st, events)
 	local any = false
 	for _, id in ipairs(st.order) do
 		local bus = st.buses[id]
 		if bus.state == "lot" and bus.turning then
 			local size = config.SIZES[bus.size]
-			bus.box = geometry.box(bus.box.x, bus.box.y, bus.box.angle + math.pi * 0.5, size.len, size.wid)
+			bus.box = geometry.box(bus.box.x, bus.box.y, bus.box.angle + math.pi, size.len, size.wid)
 			events[#events + 1] = { type = "turn", bus = id, angle = bus.box.angle }
 			any = true
 		end

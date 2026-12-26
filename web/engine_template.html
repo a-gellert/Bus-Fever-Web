@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0, minimal-ui, shrink-to-fit=no, viewport-fit=cover">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <title>{{project.title}}</title>
+        <style type="text/css">
+            body {
+                position: fixed;
+                margin: 0;
+                padding: 0;
+                background-color: #6fc7f2;
+                color: #ffffff;
+                font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+                overflow: hidden;
+            }
+
+            .canvas-app-container {
+                width: 100%;
+                height: 100%;
+                position: absolute;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                overflow: hidden;
+            }
+
+            #loader {
+                position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column;
+                align-items: center; justify-content: center; gap: 26px; transition: opacity .4s;
+                background: linear-gradient(#7fd3f7 0%, #bfeafc 52%, #8edb5a 52.2%, #7fd050 100%);
+            }
+            #loader.off { opacity: 0; pointer-events: none; }
+            #loader b { max-width: 92vw; text-align: center; font: 900 clamp(26px, 8.4vmin, 68px)/1.05 system-ui, sans-serif; letter-spacing: .02em; color: #fff; text-shadow: 0 4px 0 #2461c9, 0 8px 22px rgba(20, 60, 140, .45); }
+            #bus { width: min(40vmin, 230px); animation: ride .5s ease-in-out infinite alternate; }
+            @keyframes ride { from { transform: translateY(0) } to { transform: translateY(-5px) } }
+            #bar { width: min(58vmin, 380px); height: 18px; border-radius: 12px; background: #ffffff; border: 4px solid #22304a; padding: 2px; overflow: hidden; }
+            #fill { width: 4%; height: 100%; border-radius: 8px; background: linear-gradient(#ffe169, #ff9f1f); transition: width .25s; }
+            #note { display: none; max-width: 80vmin; text-align: center; font: 700 18px/1.4 system-ui, sans-serif; color: #22304a; }
+            #retry { display: none; padding: 14px 34px; border: 0; background: #27b84e; color: #fff; font: 800 18px system-ui, sans-serif; border-radius: 14px; }
+
+            #canvas {
+                outline: none;
+                border: 0;
+                width: 100%;
+                height: 100%;
+                vertical-align: bottom;
+            }
+
+            #canvas-container {
+                position: relative;
+                width: 100%;
+                height: 100%;
+            }
+
+            canvas:focus, canvas:active {
+                outline: none;
+                border: 0;
+            }
+
+            body, div {
+                -webkit-tap-highlight-color: rgba(0,0,0,0);
+                -webkit-touch-callout: none;
+                -webkit-user-select: none;
+                user-select: none;
+            }
+        </style>
+    </head>
+    <body>
+        <div id="app-container" class="canvas-app-container">
+            <div id="running-from-file-warning" style="display: none; margin: 3em; text-align: center;">
+                <h1>Running from local file ⚠️</h1>
+                <p>To test HTML5 builds, host them on a web server or upload to a web portal.</p>
+            </div>
+            <div id="canvas-container" class="canvas-app-canvas-container">
+                <canvas id="canvas" class="canvas-app-canvas" tabindex="1" width="{{display.width}}" height="{{display.height}}"></canvas>
+            </div>
+            <div id="loader">
+                <svg id="bus" viewBox="0 0 230 130" aria-hidden="true"><rect x="8" y="12" width="214" height="94" rx="24" fill="#ffbd00"/><rect x="8" y="78" width="214" height="28" rx="14" fill="#f29a00"/><rect x="24" y="28" width="38" height="36" rx="9" fill="#27405f"/><rect x="70" y="28" width="38" height="36" rx="9" fill="#27405f"/><rect x="116" y="28" width="38" height="36" rx="9" fill="#27405f"/><path d="M164 28h40a10 10 0 0 1 10 10v32h-50z" fill="#27405f"/><rect x="206" y="78" width="16" height="12" rx="5" fill="#fff6cf"/><circle cx="62" cy="106" r="19" fill="#262a33"/><circle cx="62" cy="106" r="8" fill="#cfd6e0"/><circle cx="172" cy="106" r="19" fill="#262a33"/><circle cx="172" cy="106" r="8" fill="#cfd6e0"/></svg>
+                <b id="name"></b>
+                <div id="bar"><div id="fill"></div></div>
+                <div id="note"></div>
+                <button id="retry" type="button"></button>
+            </div>
+        </div>
+
+        <script type="text/javascript">
+            // The loader stays until the first playable frame (level.script calls busReady).
+            var busText = (function () {
+                var t = {
+                    en: ['The game did not load. Check your connection and try again.', 'TRY AGAIN', 'This browser has no WebGL support. Open the game in another one.', 'BUS FEVER'],
+                    ru: ['Игра не загрузилась. Проверь интернет и попробуй ещё раз.', 'ПОВТОРИТЬ', 'Этот браузер не поддерживает WebGL. Открой игру в другом.', 'АВТОБУСНАЯ ЛИХОРАДКА'],
+                    tr: ['Oyun yüklenmedi. Bağlantını kontrol edip tekrar dene.', 'TEKRAR DENE', 'Bu tarayıcı WebGL desteklemiyor. Oyunu başka bir tarayıcıda aç.', 'OTOBÜS ATEŞİ'],
+                    de: ['Das Spiel wurde nicht geladen. Prüfe die Verbindung und versuch es noch einmal.', 'NOCH EINMAL', 'Dieser Browser kann kein WebGL. Öffne das Spiel in einem anderen.', 'BUSFIEBER'],
+                    es: ['El juego no se ha cargado. Revisa la conexión e inténtalo de nuevo.', 'REINTENTAR', 'Este navegador no admite WebGL. Abre el juego en otro.', 'FIEBRE DEL AUTOBÚS']
+                };
+                var l = (new URLSearchParams(location.search).get('lang') || navigator.language || 'en').slice(0, 2).toLowerCase();
+                if (/^(be|uk|kk|uz|ky|tg|hy|az)$/.test(l)) l = 'ru';
+                return t[l] || t.en;
+            })();
+            document.getElementById('name').textContent = busText[3];
+            var busMoved = Date.now(), busLast = -1, busSuspect = false;
+            function busProgress(p) { if (p !== busLast) { busLast = p; busMoved = Date.now(); } var f = document.getElementById('fill'); if (f) f.style.width = Math.max(4, Math.min(100, p)) + '%'; }
+            function busReady() {
+                var l = document.getElementById('loader');
+                if (!l) return;
+                l.className = 'off';
+                setTimeout(function () { if (l.parentNode) l.parentNode.removeChild(l); }, 500);
+            }
+            function busFail(i) {
+                var n = document.getElementById('note'), b = document.getElementById('retry');
+                if (!n) return;
+                document.getElementById('bar').style.display = 'none';
+                n.textContent = busText[i]; n.style.display = 'block';
+                if (i === 0) { b.textContent = busText[1]; b.style.display = 'block'; b.onclick = function () { location.reload(); }; }
+            }
+            // The engine loader reports a file it could not get only as an uncaught error. An error and then
+            // 4 s without progress, or 45 s without progress at all: offer to start over. A slow download that
+            // comes back to life still opens the game.
+            window.addEventListener('error', function () { busSuspect = true; });
+            window.addEventListener('unhandledrejection', function () { busSuspect = true; });
+            var busWatch = setInterval(function () {
+                if (!document.getElementById('loader')) { clearInterval(busWatch); return; }
+                if (document.hidden) { busMoved = Date.now(); return; }
+                if (Date.now() - busMoved > (busSuspect ? 4000 : 45000)) { clearInterval(busWatch); busFail(0); }
+            }, 1000);
+            document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+            // Phones report 3-4 pixels per point: the picture costs twice as much for no visible gain.
+            (function () {
+                var real = window.devicePixelRatio || 1;
+                if (real > 2) try { Object.defineProperty(window, 'devicePixelRatio', { get: function () { return 2; }, configurable: true }); } catch (e) {}
+            })();
+        </script>
+        <script type="text/javascript" src="cpp_helper.js"></script>
+        <script id="engine-loader" type="text/javascript" src="dmloader.js"></script>
+        <script id="engine-setup" type="text/javascript"></script>
+        <script type="text/javascript">
+            ProgressView = {
+                addProgress: function () {},
+                updateProgress: function (p) { busProgress(p); },
+                removeProgress: function () { busProgress(100); }
+            };
+            // dev options for tests: ?arg=--config=bus.start_level=18
+            CUSTOM_PARAMETERS.engine_arguments = CUSTOM_PARAMETERS.engine_arguments.concat(new URLSearchParams(location.search).getAll('arg').filter(function () { return /^(localhost|127\.0\.0\.1)$/.test(location.hostname); }));
+            CUSTOM_PARAMETERS['unsupported_webgl_callback'] = function () { busFail(2); };
+            CUSTOM_PARAMETERS['start_error'] = function (e) { console.error(e); busFail(0); };
+        </script>
+        <script id="engine-start" type="text/javascript" merge="keep">
+            // Playgama Bridge first, then the engine. The Bridge file is a part of the build (the
+            // bridge-defold extension puts it there): the game does not wait for a foreign server,
+            // and a portal tests exactly the code that was published.
+            var engineStarted = false;
+
+            function startEngine() {
+                if (engineStarted) return;
+                engineStarted = true;
+                EngineLoader.load("canvas", "{{exe-name}}");
+            }
+
+            function initializeBridge() {
+                if (!window.bridge) { busFail(0); return; }
+                bridge.engine = 'defold';
+                bridge.gameVersion = '{{project.version}}';
+                bridge.initialize().then(function () {
+                    if (typeof ProgressUpdater !== 'undefined') {
+                        bridge.setGameLoadingProgress(0);
+                        ProgressUpdater.addListener(function (p) { bridge.setGameLoadingProgress(p); });
+                    }
+                    startEngine();
+                }).catch(function (e) {
+                    console.error('bridge init failed', e);
+                    busFail(0);
+                });
+            }
+
+            (function () {
+                var s = document.createElement('script');
+                s.src = './playgama-bridge.js';
+                s.onload = initializeBridge;
+                s.onerror = function () { busFail(0); };
+                document.head.appendChild(s);
+            })();
+        </script>
+    </body>
+</html>

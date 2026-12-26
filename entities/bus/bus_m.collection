@@ -4,7 +4,6 @@ instances {
   prototype: "/entities/bus/bus_root.go"
   children: "body"
   children: "badge"
-  children: "shadow"
 }
 instances {
   id: "body"
@@ -23,12 +22,5 @@ instances {
 instances {
   id: "badge"
   prototype: "/entities/bus/bus_badge.go"
-}
-instances {
-  id: "shadow"
-  prototype: "/entities/bus/bus_shadow.go"
-  position {
-    z: 0.02
-  }
 }
 scale_along_z: 1

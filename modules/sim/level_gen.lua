@@ -1,7 +1,7 @@
 -- Level generator with a solvability guarantee. Layout and colours are separate steps:
 --   1. template -> slots (positions, angles, sizes)
 --   2. reverse disassembly: repeatedly remove a vehicle whose exit is clear -> valid exit order[]
---      (no free vehicle: drop one; initial facings are retried so as few as possible are lost)
+--      (no free vehicle: turn one round; a closed ring has no way out at all: take one vehicle away)
 --   3. colours follow order[]; the passenger queue interleaves at most `window` consecutive
 --      vehicles, and neighbours inside a window never share a colour, so sending vehicles in
 --      order[] with `window` <= open bays always works without boosters.
@@ -28,32 +28,68 @@ end
 -- Switching buses rotate with every other departure (same rule as rules.rotate_turners)
 local function rotate_turners(slots)
 	for _, s in ipairs(slots) do
-		if s.turning then set_angle(s, s.angle + PI * 0.5) end
+		if s.turning then set_angle(s, s.angle + PI) end
 	end
 end
 
 -- Step 2. Returns slots in a valid exit order, plus the slots that never became free.
 -- A dropped slot is not part of the real level, so it must not rotate the remaining buses.
--- Orientations are never flipped mid-way: a turner's angle at level start must not depend on
--- the disassembly history. (generate retries with different *initial* facings instead.)
+-- Turning a vehicle round half-way is safe: its footprint stays the same at every moment before that,
+-- so the exits already found stay valid. Only its own start angle changes.
 local function disassemble(r, slots, lot, barriers)
 	local remaining = {}
 	for i, s in ipairs(slots) do remaining[i] = s end
 	local order, dropped = {}, {}
-	while #remaining > 0 do
+
+	local function boxes_of(skip)
 		local boxes = {}
-		for _, s in ipairs(remaining) do boxes[#boxes + 1] = s.box end
-		for _, b in ipairs(barriers) do boxes[#boxes + 1] = b.box end
-		local free = {}
-		for i, s in ipairs(remaining) do
-			if exit_clear(s.box, boxes, lot, s.box) then free[#free + 1] = i end
+		for _, s in ipairs(remaining) do
+			if s ~= skip then boxes[#boxes + 1] = s.box end
 		end
+		for _, b in ipairs(barriers) do boxes[#boxes + 1] = b.box end
+		return boxes
+	end
+	local function free_list(boxes, back)
+		local list = {}
+		for i, s in ipairs(remaining) do
+			local box = s.box
+			if back then
+				local sz = config.SIZES[s.size]
+				box = geometry.box(s.x, s.y, s.angle + PI, sz.len, sz.wid)
+			end
+			if exit_clear(box, boxes, lot, s.box) then list[#list + 1] = i end
+		end
+		return list
+	end
+
+	while #remaining > 0 do
+		local boxes = boxes_of()
+		local free = free_list(boxes)
 		if #free == 0 then
-			dropped[#dropped + 1] = table.remove(remaining, r:int(1, #remaining))
-		else
-			local i = free[r:int(1, #free)]
-			order[#order + 1] = table.remove(remaining, i)
+			free = free_list(boxes, true)
+			if #free > 0 then
+				local s = remaining[free[r:int(1, #free)]]
+				set_angle(s, s.angle + PI)
+				s.start_angle = s.start_angle + PI
+				free = free_list(boxes_of()) -- its box is a new table now
+			end
+		end
+		if #free > 0 then
+			order[#order + 1] = table.remove(remaining, free[r:int(1, #free)])
 			rotate_turners(remaining) -- a real send: switching buses turn
+		else
+			-- the key of the lock: a vehicle whose absence lets somebody out
+			local keys = {}
+			for i, s in ipairs(remaining) do
+				local without = boxes_of(s)
+				for _, back in ipairs({ false, true }) do
+					for _, j in ipairs(free_list(without, back)) do
+						if j ~= i then keys[#keys + 1] = i break end
+					end
+					if keys[#keys] == i then break end
+				end
+			end
+			dropped[#dropped + 1] = table.remove(remaining, #keys > 0 and keys[r:int(1, #keys)] or r:int(1, #remaining))
 		end
 	end
 	return order, dropped
@@ -167,51 +203,67 @@ local function build_queue(r, groups, window)
 	return queue
 end
 
+-- The lot is fitted to the shape: the smallest one with room for `count` vehicles, or a slightly bigger
+-- one that leaves fewer gaps. The pattern stays whole and the vehicles are as big on screen as they can be.
+M.LOT_MIN, M.LOT_MAX, M.LOT_ASPECT = 7, 17, 1.14
+
+local function fit_lot(p, opt)
+	local best
+	local function try(lot)
+		local r = rng.new(p.seed)
+		local slots = templates[p.template or "grid"](r, lot, opt)
+		return { r = r, lot = lot, slots = slots, extra = #slots - (p.count or #slots) }
+	end
+	if p.lot then
+		best = try(p.lot)
+	else
+		local last = M.LOT_MAX
+		local w = M.LOT_MIN
+		while w <= last do
+			local c = try({ w = w, h = math.floor(w / M.LOT_ASPECT * 2 + 0.5) / 2 })
+			if c.extra >= 0 and last == M.LOT_MAX then last = math.min(last, w + 1) end
+			if not best or (best.extra < 0 and c.extra > best.extra) or (c.extra >= 0 and c.extra < best.extra) then best = c end
+			w = w + 0.5
+		end
+	end
+	return best.r, best.lot, best.slots
+end
+
 -- params: seed, template, count, colors, window, hidden (0..1), garages (n), garage_depth,
 --         turners (0..1), barriers (n), size_weights {s=,m=,l=,xl=,limo=}, lot {w,h},
 --         bays {open, locked, vip}
 function M.generate(p)
-	local r = rng.new(p.seed)
-	local lot = p.lot or { w = 13, h = 17 }
 	local opt = { sizes = config.SIZES, vertical = p.vertical,
 		size_weights = p.size_weights or { s = 3, m = 4, l = 2, xl = 0, limo = 0 } }
-	local slots = templates[p.template or "grid"](r, lot, opt)
+	local r, lot, slots = fit_lot(p, opt)
 	local count = p.count or #slots
 
-	-- too sparse: fill the free corners, then drop extra fillers first so the shape stays whole
-	local base = #slots
-	if base < count then
-		templates.fill(r, lot, opt, slots)
-		while #slots > count and #slots > base do table.remove(slots, r:int(base + 1, #slots)) end
+	-- too many: take vehicles away at even steps along the shape, so the gaps look intended
+	local extra = #slots - count
+	if extra > 0 then
+		local step, at = #slots / extra, r:float()
+		local kept = {}
+		for i, s in ipairs(slots) do
+			if i - 1 >= at * step and extra > 0 then
+				at, extra = at + 1, extra - 1
+			else
+				kept[#kept + 1] = s
+			end
+		end
+		slots = kept
 	end
-
-	-- trim to the target count, then random facing
 	r:shuffle(slots)
-	while #slots > count do table.remove(slots) end
 	local turner_count = 0
 	for _, s in ipairs(slots) do
 		if r:float() < 0.5 then set_angle(s, s.angle + PI) end
 		local can_turn = (p.turners or 0) > 0 and turner_count < (p.max_turners or 2)
 		s.turning = can_turn and r:float() < p.turners
 		if s.turning then turner_count = turner_count + 1 end
-		s.base_angle, s.flip = s.angle, false
+		s.start_angle = s.angle
 	end
 
 	local barriers = place_barriers(r, slots, lot, p.barriers or 0)
-	-- Retry the whole disassembly with different initial facings for the slots that get
-	-- permanently locked. A 180-degree flip has the same footprint, so barriers stay valid.
-	local order, dropped
-	for _ = 1, 6 do
-		for _, s in ipairs(slots) do
-			local a = s.base_angle + (s.flip and PI or 0)
-			set_angle(s, a)
-			s.start_angle = a
-		end
-		order, dropped = disassemble(r, slots, lot, barriers)
-		if #dropped == 0 then break end
-		local d = dropped[r:int(1, #dropped)]
-		d.flip = not d.flip
-	end
+	local order, dropped = disassemble(r, slots, lot, barriers)
 	local window = math.max(1, p.window or 2)
 	local n_colors = math.max(window + 1, p.colors or 4)
 
@@ -239,7 +291,7 @@ function M.generate(p)
 	end
 
 	-- colours along the exit order; a garage stack follows its gate vehicle
-	local level = { seed = p.seed, lot = lot, buses = {}, garages = {}, barriers = {}, queue = nil,
+	local level = { seed = p.seed, template = p.template, dropped = #dropped, lot = lot, buses = {}, garages = {}, barriers = {}, queue = nil,
 		bays = p.bays or { open = config.BAYS_OPEN, locked = config.BAYS_LOCKED, vip = config.HAS_VIP_BAY } }
 	for _, b in ipairs(barriers) do
 		level.barriers[#level.barriers + 1] = { x = b.x, y = b.y, angle = b.angle, len = b.len, wid = b.wid }

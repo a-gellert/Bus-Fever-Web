@@ -1,29 +1,23 @@
-// Headless tests for pure Lua modules (modules/sim, modules/view/path_loop, ...).
-// fengari is Lua 5.3; Defold runs LuaJIT 5.1 — sim code sticks to the common subset.
+// Headless tests for pure Lua modules (modules/sim, modules/view/path_loop, ...), in parallel.
 // Run from anywhere: node tools/run_tests.js [tests/test_x.lua ...]
-const path = require('path');
 const fs = require('fs');
-const { lua, lauxlib, lualib, to_luastring } = require('fengari');
+const os = require('os');
+const path = require('path');
+const { runLua, pool, root, engine } = require('./lua_runner');
 
-const root = path.join(__dirname, '..');
-process.chdir(root);
 const files = process.argv.slice(2).length
   ? process.argv.slice(2)
-  : fs.readdirSync(path.join(root, 'tests')).filter(f => /^test_.*\.lua$/.test(f)).map(f => 'tests/' + f);
+  : fs.readdirSync(path.join(root, 'tests')).filter((f) => /^test_.*\.lua$/.test(f)).map((f) => 'tests/' + f);
 
-let failed = 0;
-for (const f of files) {
-  const L = lauxlib.luaL_newstate();
-  lualib.luaL_openlibs(L);
-  const boot = `package.path = "./?.lua;" .. package.path
-    if not math.pow then math.pow = function(a, b) return a ^ b end end`;
-  lauxlib.luaL_dostring(L, to_luastring(boot));
-  const t0 = Date.now();
-  if (lauxlib.luaL_dofile(L, to_luastring(f)) !== lua.LUA_OK) {
-    failed++;
-    console.log(`FAIL ${f}\n  ${lua.lua_tojsstring(L, -1)}`);
-  } else {
-    console.log(`ok   ${f} (${Date.now() - t0} ms)`);
-  }
-}
-process.exit(failed ? 1 : 0);
+(async () => {
+  let failed = 0;
+  const limit = Math.max(1, Math.min(6, os.cpus().length - 2));
+  await pool(files.map((f) => async () => {
+    const t0 = Date.now();
+    const r = await runLua(f);
+    if (r.code !== 0) failed++;
+    console.log(`${r.code === 0 ? 'ok  ' : 'FAIL'} ${f} (${Date.now() - t0} ms)${r.out.trim() ? '\n  ' + r.out.trim().split(/\r?\n/).join('\n  ') : ''}`);
+  }), limit);
+  console.log(failed ? `${failed} of ${files.length} failed` : `all ${files.length} passed (${engine})`);
+  process.exit(failed ? 1 : 0);
+})();

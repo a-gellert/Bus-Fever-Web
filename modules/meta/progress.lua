@@ -8,7 +8,7 @@ local VERSION = 1
 local data
 
 local function defaults()
-	local d = { version = VERSION, level = 1, coins = 0, tutorial = false, muted = false, seen = {}, boosters = {} }
+	local d = { version = VERSION, level = 1, coins = 0, tutorial = false, muted = false, music_off = false, seen = {}, boosters = {} }
 	for name, b in pairs(config.BOOSTERS) do d.boosters[name] = b.start end
 	return d
 end
@@ -29,6 +29,7 @@ function M.load(on_loaded)
 			d.coins = int(raw.coins, 0) or d.coins
 			d.tutorial = raw.tutorial == true
 			d.muted = raw.muted == true
+			d.music_off = raw.music_off == true
 			if type(raw.seen) == "table" then
 				for name in pairs(config.BOOSTERS) do d.seen[name] = raw.seen[name] == true end
 			end
@@ -57,6 +58,13 @@ function M.muted() return data.muted end
 
 function M.set_muted(v)
 	data.muted = v and true or false
+	M.flush()
+end
+
+function M.music_off() return data.music_off end
+
+function M.set_music_off(v)
+	data.music_off = v and true or false
 	M.flush()
 end
 

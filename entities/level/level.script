@@ -11,6 +11,8 @@ local solver = require("modules.sim.solver")
 local layout = require("modules.view.layout")
 local board_view = require("modules.view.board_view")
 local queue_view = require("modules.view.queue_view")
+local path_loop = require("modules.view.path_loop")
+local themes = require("modules.view.themes")
 local hud_mod = require("modules.view.hud")
 local palette = require("modules.view.palette")
 local audio = require("modules.view.audio")
@@ -19,7 +21,6 @@ local camera3d = require("modules.view.camera3d")
 local i18n = require("modules.view.i18n")
 
 local TOUCH = hash("touch")
-local PASSENGER_FACTORY = "/level#passenger_factory"
 local HUD_TILE_FACTORY = "/level#hud_tile_factory"
 local FREE_RESCUE_UNTIL = 6 -- levels with one free "+1 slot" rescue
 local on_stuck -- defined below; rescue paths reopen the popup when a rescue fails
@@ -102,19 +103,28 @@ local function start(self, n)
 	self.taps = 0
 	self.warned_once = false
 	self.last_block_hint = -10
-	self.sim = sim_mod.new(levels.get(n))
+	local data = levels.get(n)
+	if self.photo then
+		for _, bus in ipairs(data.buses) do bus.hidden = false end -- a hidden bus is a question mark
+	end
+	self.sim = sim_mod.new(data)
 	self.L = compute_layout(self)
-	self.board = board_view.new(self.sim.st, self.L)
-	-- Queue shapes cycle across levels: horseshoe (u), roundabout loop,
-	-- butterfly wings (double lobes), figure-8 (infinity), serpentine S-curve
-	local QUEUE_SHAPES = { "u", "loop", "butterfly", "figure8", "snake" }
-	local shape = QUEUE_SHAPES[(n - 1) % #QUEUE_SHAPES + 1]
-	self.queue = queue_view.new(self.sim.st, self.L, shape)
-	self.hud = self.hud or hud_mod.new(self.L)
+	local theme = themes.LIST[self.dev_theme] or themes.get(n)
+	local shape, mirror = path_loop.shape_for(n, #self.sim.st.queue)
+	if path_loop.SHAPES[self.dev_shape] then shape = self.dev_shape end
+	self.queue = queue_view.new(self.sim.st, self.L, shape, mirror, theme, { photo = self.photo })
+	self.board = board_view.new(self.sim.st, self.L, theme, {
+		photo = self.photo, seed = n * 7919,
+		path = function() return self.queue.path end,
+		width = function() return self.queue.width end,
+		sign = function() return self.queue.sign end,
+	})
+	self.hud = self.hud or hud_mod.new(self.L, self.photo)
 	self.hud:relayout(self.L)
 	for _, bname in ipairs(hud_mod.BOOSTERS) do self.hud:pulse_booster(bname, false) end
 	self.vip_mode = false
 	self.finished = false
+	self.reward = nil
 	self.booster_offer = nil
 	self.lb_view = nil
 	self.free_rescue = n <= FREE_RESCUE_UNTIL
@@ -129,6 +139,7 @@ local function start(self, n)
 	if self.intro_shown ~= n then -- once per level, not on every restart
 		self.intro_shown = n
 		if n == 1 then self.hud:banner(i18n.get("TAP_MATCHING"), palette.CREAM) end
+		if themes.is_new(n) and not self.photo then self.hud:banner(i18n.get("LOC_" .. themes.key(n)), palette.GOLD) end
 	end
 	-- first level with a booster unlocked: explain it once (shown on the first frame, see update)
 	self.pending_intro = nil
@@ -151,8 +162,8 @@ end
 local function relayout(self)
 	if not self.sim then return end
 	self.L = compute_layout(self)
+	self.queue:relayout(self.L) -- first: decor keeps away from the walkway
 	self.board:relayout(self.L)
-	self.queue:relayout(self.L)
 	self.hud:relayout(self.L)
 	update_tutorial(self)
 	self.board:mark_free()
@@ -225,7 +236,7 @@ local function with_booster(self, name, apply)
 	if can_ad then opts[#opts + 1] = { action = "booster_ad", text = i18n.get("WATCH_VIDEO"), icon = "icon_ad" } end
 	if can_coins then opts[#opts + 1] = { action = "booster_coin", text = i18n.get("COINS", { n = config.COIN_BOOSTER }), icon = "coin" } end
 	opts[#opts + 1] = { action = "close", text = i18n.get("NO_THANKS"), tint = palette.BUTTON_NEUTRAL }
-	set_modal(self, i18n.get("GET_BOOSTER", { name = hud_mod.booster_name(name), n = progress.coins() }), opts)
+	set_modal(self, i18n.get("GET_BOOSTER", { name = hud_mod.booster_name(name) }), opts)
 end
 
 local function has_locked_bay(self)
@@ -370,6 +381,45 @@ local function leaderboard_login(self)
 	end)
 end
 
+local function spark()
+	local id = factory.create(HUD_TILE_FACTORY, vmath.vector3(0, 0, 0.90))
+	sprite.play_flipbook(msg.url(nil, id, "sprite"), "spark")
+	return id
+end
+
+local function show_settings(self)
+	local music, sounds = not audio.music_off(), not audio.sounds_off()
+	set_modal(self, i18n.get("SETTINGS"), {
+		{ action = "toggle_music", text = i18n.get("MUSIC"), icon = music and "icon_music" or "icon_music_off", style = music and "ui_btn_green" or "ui_btn_grey" },
+		{ action = "toggle_sound", text = i18n.get("SOUND"), icon = sounds and "icon_sound" or "icon_mute", style = sounds and "ui_btn_green" or "ui_btn_grey" },
+		{ action = "close", text = i18n.get("CLOSE"), style = "ui_card" },
+	})
+end
+
+-- The level is over: an ad break when it is time for one, then the next level
+local function next_level(self)
+	local done, run = self.number, self.run
+	if self.leaving == run then return end
+	self.leaving = run
+	self.reward = nil
+	self.hud:hide_popup(true)
+	ads.level_break(done, function()
+		if self.run == run then start(self, done + 1) end
+	end)
+end
+
+local WIN_PANEL_FROM = 4 -- the first levels flow into each other without a window
+
+local function show_win(self)
+	local opts = {}
+	if ads.rewarded_supported() then
+		opts[#opts + 1] = { action = "triple", text = i18n.get("COINS", { n = "+" .. self.reward * 3 }), icon = "icon_ad", style = "ui_btn_gold" }
+	end
+	opts[#opts + 1] = { action = "next_level", text = i18n.get("NEXT"), style = "ui_btn_green" }
+	set_modal(self, i18n.get("LEVEL_COMPLETE"), opts, { icon = "coin", big = true, lines = { "+" .. self.reward } })
+	juice.confetti(self.L.w * 0.5, self.L.h * 0.62, 40, math.max(9, self.L.base * 0.34), palette.COLORS, spark, 32)
+end
+
 local function on_action(self, action)
 	if action == "leaderboard" then
 		open_leaderboard(self)
@@ -382,12 +432,34 @@ local function on_action(self, action)
 		leaderboard_login(self)
 		return
 	end
-	if action == "sound" then
-		local muted = not audio.is_user_muted()
-		audio.set_user_muted(muted)
-		progress.set_muted(muted)
-		self.hud:relayout(self.L)
-		audio.play("tap")
+	if action == "settings" then
+		show_settings(self)
+		return
+	elseif action == "toggle_music" then
+		audio.set_music_off(not audio.music_off())
+		progress.set_music_off(audio.music_off())
+		show_settings(self)
+		return
+	elseif action == "toggle_sound" then
+		audio.set_sounds_off(not audio.sounds_off())
+		progress.set_muted(audio.sounds_off())
+		show_settings(self)
+		return
+	elseif action == "next_level" then
+		next_level(self)
+		return
+	elseif action == "triple" then
+		ads.rewarded(function(ok)
+			if not self.reward then return end
+			if ok then
+				local extra = self.reward * 2
+				self.reward = nil
+				progress.add_coins(extra)
+				ads.measure("coins_earned", { amount = extra, source = "ad" })
+				audio.play("coins")
+				next_level(self)
+			end
+		end)
 		return
 	end
 	if action == "restart" then
@@ -485,11 +557,11 @@ local function on_action(self, action)
 	end
 end
 
-local function jump(self, bus_id, color, from)
+local function jump(self, bus_id, color, from, figure)
 	local board = self.board
 	local to = board:bus_world_pos(bus_id)
-	local id = factory.create(PASSENGER_FACTORY, from)
-	local s = math.max(12, self.queue.size * 1.30)
+	local id = factory.create(figure, from)
+	local s = math.max(12, self.queue.size * 1.28)
 	go.set(msg.url(nil, id, "model"), "tint", palette.of(color))
 	local dx, dy = to.x - from.x, to.y - from.y
 	local dist = math.sqrt(dx * dx + dy * dy)
@@ -514,12 +586,6 @@ local function jump(self, bus_id, color, from)
 	end)
 end
 
-local function spark()
-	local id = factory.create(HUD_TILE_FACTORY, vmath.vector3(0, 0, 0.90))
-	sprite.play_flipbook(msg.url(nil, id, "sprite"), "spark")
-	return id
-end
-
 local function on_won(self)
 	self.finished = true
 	if self.hud:is_modal() then close_modal(self) end
@@ -531,18 +597,26 @@ local function on_won(self)
 	if self.number >= 2 then progress.set_tutorial_done() end
 	progress.complete_level(self.number)
 	leaderboards.submit(leaderboard_completed())
-	progress.add_coins(config.COIN_REWARD)
+	-- the last level of a location pays more
+	local reward = themes.is_new(self.number + 1) and config.COIN_REWARD_LOCATION or config.COIN_REWARD
+	progress.add_coins(reward)
 	self.hud:set_coins(progress.coins())
-	ads.measure("coins_earned", { amount = config.COIN_REWARD, source = "level" })
+	ads.measure("coins_earned", { amount = reward, source = "level" })
 	local L = self.L
-	self.hud:banner(i18n.get("LEVEL_COMPLETE"), palette.GOLD)
-	self.hud:toast(i18n.get("COIN_TOAST", { n = config.COIN_REWARD }), L.coin_pos.x, L.coin_pos.y - L.coin_size.h * 0.5 - L.restart_size * 0.04, palette.GOLD)
-	juice.confetti(L.loop.x + L.loop.w * 0.5, L.loop.y + L.loop.h * 0.5, 36, math.max(10, L.unit * 0.5), palette.COLORS, spark)
-	local level_done, run = self.number, self.run
-	timer.delay(config.NEXT_LEVEL_DELAY, false, function()
-		if self.run ~= run then return end -- restarted meanwhile
-		ads.level_break(level_done, function() start(self, level_done + 1) end)
-	end)
+	juice.confetti(L.w * 0.5, L.loop.y + L.loop.h * 0.4, 48, math.max(9, L.base * 0.34), palette.COLORS, spark, 32)
+	local run = self.run
+	if self.number < WIN_PANEL_FROM or self.autoplay then
+		self.hud:banner(i18n.get("LEVEL_COMPLETE"), palette.GOLD)
+		self.hud:toast("+" .. reward, L.coin_pos.x, L.coin_pos.y - L.restart_size * 0.9, palette.GOLD)
+		timer.delay(config.NEXT_LEVEL_DELAY, false, function()
+			if self.run == run then next_level(self) end -- not restarted meanwhile
+		end)
+	else
+		self.reward = reward
+		timer.delay(0.75, false, function()
+			if self.run == run and self.reward then show_win(self) end
+		end)
+	end
 end
 
 -- Quick chains of departures earn praise (NICE! -> AMAZING!) above the pier
@@ -589,10 +663,10 @@ local function on_event(self, ev)
 		local sx, sy = camera3d.world_to_screen(self.L.w, self.L.h, p.x, p.y, self.L.unit * 0.8)
 		self.hud:toast(i18n.get("CLEAR_WAY"), sx, sy, palette.GOLD)
 	elseif t == "board" then
-		local from = self.queue:head_pos()
+		local from, figure = self.queue:head_pos(ev.head - 1)
 		self.queue:on_board()
 		self.hud:set_progress((self.sim.st.head - 1) / #self.sim.st.queue)
-		jump(self, ev.bus, ev.color, from)
+		jump(self, ev.bus, ev.color, from, figure)
 		local now = self.sim.time
 		self.streak = (now - self.last_board < 0.3) and math.min(self.streak + 1, 20) or 0
 		self.last_board = now
@@ -615,25 +689,37 @@ function init(self)
 	window.set_listener(function(_, event)
 		if event == window.WINDOW_EVENT_RESIZED then relayout(self) end
 	end)
+	local prints = sys.get_config_int("bus.fingerprint", 0) -- dev: levels 1..n must match tools/level_hash.lua
+	if prints > 0 and html5 then
+		local fingerprint, out = require("modules.meta.fingerprint"), {}
+		for n = 1, prints do out[n] = fingerprint.of(n) end
+		html5.run("window.__levels = '" .. table.concat(out, " ") .. "'")
+	end
 	-- dev: dmengine --config=bus.start_level=18 opens any level (progress still saves on win)
 	self.autoplay = sys.get_config_int("bus.autoplay", 0) == 1
 	self.skip_intro = sys.get_config_int("bus.skip_intro", 0) == 1
 	self.forced_intro = sys.get_config_string("bus.intro", "")
+	self.photo = sys.get_config_int("bus.photo", 0) == 1           -- store pictures: no letters, no digits
+	self.dev_theme = sys.get_config_string("bus.theme", "")
+	self.dev_shape = sys.get_config_string("bus.shape", "")
 	self.dev_coins = sys.get_config_int("bus.coins", 0)
 	local dev_level = sys.get_config_int("bus.start_level", 0)
 	self.ready_sent = false
 	-- Restore progress through Playgama Bridge Storage first; start gameplay only when it is loaded
 	progress.load(function()
-		audio.set_user_muted(progress.muted())
+		audio.set_sounds_off(progress.muted())
+		audio.set_music_off(progress.music_off())
 		if self.dev_coins > 0 then progress.add_coins(self.dev_coins) end
 		local completed = leaderboard_completed()
 		if completed > 0 then leaderboards.submit(completed) end
 		start(self, dev_level > 0 and dev_level or progress.level())
-		-- dev: --config=bus.dev_popup=1 opens Out of Spots, =2 the "+" bay offer (screenshots)
+		-- dev: --config=bus.dev_popup=1 opens Out of Spots, 2 the "+" bay offer, 3 the win, 4 the settings
 		print("[game] ready")
 		local dev_popup = sys.get_config_int("bus.dev_popup", 0)
 		if dev_popup == 1 then on_stuck(self) end
 		if dev_popup == 2 then offer_bay(self) end
+		if dev_popup == 3 then self.reward = config.COIN_REWARD; show_win(self) end
+		if dev_popup == 4 then show_settings(self) end
 	end)
 end
 
@@ -672,13 +758,31 @@ local function autoplay(self, dt)
 	end
 end
 
+-- A slow phone: shadows are the first thing to go (half of the vertices of a frame)
+local SLOW_DT = 1 / 34
+local function watch_speed(self, dt)
+	if self.shadows_off or dt > 0.25 then return end -- a hidden tab is not a slow phone
+	self.speed_t, self.speed_n = (self.speed_t or 0) + dt, (self.speed_n or 0) + 1
+	if self.speed_t < 3 then return end
+	local slow = self.speed_t / self.speed_n > SLOW_DT
+	self.speed_t, self.speed_n = 0, 0
+	self.slow_windows = slow and (self.slow_windows or 0) + 1 or 0
+	if self.slow_windows >= 2 then
+		self.shadows_off = true
+		msg.post("@render:", "shadows", { on = false })
+		print("[game] shadows off")
+	end
+end
+
 function update(self, dt)
+	watch_speed(self, dt)
 	if ads.is_ad_active() or not self.sim or self.lb_view then return end
 	if not self.ready_sent then
 		self.ready_sent = true
 		ads.game_ready() -- first playable frame is on screen: hide the host loading screen
+		if html5 then html5.run("if (window.busReady) busReady()") end -- and our own (web/engine_template.html)
 	end
-	if self.pending_intro and not self.hud:is_modal() and not self.finished and not self.autoplay then show_intro(self) end
+	if self.pending_intro and not self.photo and not self.hud:is_modal() and not self.finished and not self.autoplay then show_intro(self) end
 	autoplay(self, dt)
 	self.sim:update(dt)
 	self.board:update(dt)
@@ -704,12 +808,13 @@ function on_input(self, action_id, action)
 	end
 	self.idle = 0
 
-	if self.finished then return true end -- level done: wait for the next one
+	audio.start_music() -- browsers allow sound only after a touch
+	if self.finished and not self.hud:is_modal() then return true end -- level done: wait for the next one
 	if self.pulsing_booster and not self.hud:is_modal() then
 		self.hud:pulse_booster(self.pulsing_booster, false)
 		self.pulsing_booster = nil
 	end
-	ads.gameplay_start() -- first player input (again after a popup or an ad)
+	if not self.finished then ads.gameplay_start() end -- first player input (again after a popup or an ad)
 	local act = self.hud:pick(x, y)
 	if act then
 		if act ~= "popup_miss" and act ~= "locked" then on_action(self, act) end

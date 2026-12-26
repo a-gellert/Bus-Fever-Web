@@ -112,6 +112,14 @@ sounds['unlock.wav'] = () => { const a = osc(sine), b = osc(sine), c = osc(sine)
 sounds['tap.wav'] = () => { const o = osc(sine), n = lp(0.4);
   return render(0.04, t => o(lerpExp(1000, 600, t / 0.03)) * env(t, 0.002, 90) + 0.15 * n(rnd()) * expDecay(t, 300)); };
 
+// coins: a handful of coins, 550 ms
+sounds['coins.wav'] = () => { const hits = [0, 0.06, 0.11, 0.18, 0.24, 0.32], fr = [1976, 2349, 2093, 2637, 2349, 3136];
+  const o = hits.map((_, k) => [osc(sine), osc(sine)]);
+  return render(0.55, t => { let s = 0;
+    hits.forEach((h, k) => { const tt = t - h; if (tt < 0) return;
+      s += (o[k][0](fr[k]) + 0.5 * o[k][1](fr[k] * 1.51)) * env(tt, 0.001, 15) * (0.6 + 0.08 * k); });
+    return s * 0.45; }); };
+
 fs.mkdirSync(OUT, { recursive: true });
 let total = 0;
 for (const name of Object.keys(sounds)) {

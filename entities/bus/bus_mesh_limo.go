@@ -5,11 +5,7 @@ embedded_components {
   "name: \"bus_limo\"\n"
   "materials {\n"
   "  name: \"default\"\n"
-  "  material: \"/assets/materials/stylized3d.material\"\n"
-  "  textures {\n"
-  "    sampler: \"tex0\"\n"
-  "    texture: \"/assets/images/palette_3d.png\"\n"
-  "  }\n"
+  "  material: \"/assets/materials/toy.material\"\n"
   "}\n"
   ""
   rotation {

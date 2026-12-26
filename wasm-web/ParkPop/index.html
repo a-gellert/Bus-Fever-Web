@@ -3,216 +3,185 @@
     <head>
         <meta charset="utf-8">
         <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0, minimal-ui, shrink-to-fit=no">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0, minimal-ui, shrink-to-fit=no, viewport-fit=cover">
         <meta name="apple-mobile-web-app-capable" content="yes">
-        <!-- The above 4 meta tags *must* come first in the head; any other head content must come *after* these tags -->
-
-        <title>ParkPop 1.0</title>
+        <title>ParkPop</title>
         <style type="text/css">
-            /* Disable user selection to avoid strange bug in Chrome on Windows:
-            * Selecting a text outside the canvas, then clicking+draging would
-            * drag the selected text but block mouse down/up events to the engine.
-            */
             body {
-                
-                position: fixed; /* Prevent overscroll */
-                
-                margin:0;
-                padding:0;
+                position: fixed;
+                margin: 0;
+                padding: 0;
+                background-color: #6fc7f2;
+                color: #ffffff;
+                font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+                overflow: hidden;
             }
 
             .canvas-app-container {
                 width: 100%;
                 height: 100%;
                 position: absolute;
+                display: flex;
                 align-items: center;
                 justify-content: center;
                 overflow: hidden;
             }
 
-            .canvas-app-container:-webkit-full-screen {
-                /* Auto width and height in Safari/Chrome fullscreen. */
-                width: auto;
-                height: auto;
+            #loader {
+                position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column;
+                align-items: center; justify-content: center; gap: 26px; transition: opacity .4s;
+                background: linear-gradient(#7fd3f7 0%, #bfeafc 52%, #8edb5a 52.2%, #7fd050 100%);
             }
+            #loader.off { opacity: 0; pointer-events: none; }
+            #loader b { max-width: 92vw; text-align: center; font: 900 clamp(26px, 8.4vmin, 68px)/1.05 system-ui, sans-serif; letter-spacing: .02em; color: #fff; text-shadow: 0 4px 0 #2461c9, 0 8px 22px rgba(20, 60, 140, .45); }
+            #bus { width: min(40vmin, 230px); animation: ride .5s ease-in-out infinite alternate; }
+            @keyframes ride { from { transform: translateY(0) } to { transform: translateY(-5px) } }
+            #bar { width: min(58vmin, 380px); height: 18px; border-radius: 12px; background: #ffffff; border: 4px solid #22304a; padding: 2px; overflow: hidden; }
+            #fill { width: 4%; height: 100%; border-radius: 8px; background: linear-gradient(#ffe169, #ff9f1f); transition: width .25s; }
+            #note { display: none; max-width: 80vmin; text-align: center; font: 700 18px/1.4 system-ui, sans-serif; color: #22304a; }
+            #retry { display: none; padding: 14px 34px; border: 0; background: #27b84e; color: #fff; font: 800 18px system-ui, sans-serif; border-radius: 14px; }
 
             #canvas {
                 outline: none;
                 border: 0;
                 width: 100%;
+                height: 100%;
                 vertical-align: bottom;
             }
 
             #canvas-container {
                 position: relative;
+                width: 100%;
+                height: 100%;
             }
 
             canvas:focus, canvas:active {
                 outline: none;
                 border: 0;
-                ie-dummy: expression(this.hideFocus=true);
-                -moz-outline-style: none;
             }
 
             body, div {
                 -webkit-tap-highlight-color: rgba(0,0,0,0);
                 -webkit-touch-callout: none;
                 -webkit-user-select: none;
-                -khtml-user-select: none;
-                -moz-user-select: none;
-                -ms-user-select: none;
                 user-select: none;
             }
-
-            	.canvas-app-progress {
-		position: absolute;
-		background-color: #d1dbeb;
-		height: 6px;
-		margin-top: -6px;
-		width: 100%;
-	}
-
-	.canvas-app-progress-bar {
-		font-size: 12px;
-		height: 6px;
-		color: rgb(255, 255, 255);
-		background-color: #1a72eb;
-		text-align: center;
-		line-height: 20px;
-		transition: transform 1s ease;
-		transform-origin: left;
-		transform: scaleX(1.0);
-	}
-	.link, .button {
-		font-family: sans-serif;
-		font-size: 14px;
-		font-weight: normal;
-		font-style: normal;
-		font-stretch: normal;
-		line-height: normal;
-		letter-spacing: 0px;
-		padding-top: 12px;
-	}
-
-	.buttons-background {
-		background-color: #ffffff;
-		width: 100%;
-		height: 42px;
-	}
-
-	body {
-		background-color: #ffffff;
-	}
-
-	.canvas-app-container {
-		background: rgba(250,252,255,1);
-		background: -moz-linear-gradient(-45deg, rgba(250,252,255,1) 0%, rgba(250,252,255,1) 50%, rgba(245,249,255,1) 50%, rgba(245,249,255,1) 100%);
-		background: -webkit-gradient(left top, right bottom, color-stop(0%, rgba(250,252,255,1)), color-stop(50%, rgba(250,252,255,1)), color-stop(50%, rgba(245,249,255,1)), color-stop(100%, rgba(245,249,255,1)));
-		background: -webkit-linear-gradient(-45deg, rgba(250,252,255,1) 0%, rgba(250,252,255,1) 50%, rgba(245,249,255,1) 50%, rgba(245,249,255,1) 100%);
-		background: -o-linear-gradient(-45deg, rgba(250,252,255,1) 0%, rgba(250,252,255,1) 50%, rgba(245,249,255,1) 50%, rgba(245,249,255,1) 100%);
-		background: -ms-linear-gradient(-45deg, rgba(250,252,255,1) 0%, rgba(250,252,255,1) 50%, rgba(245,249,255,1) 50%, rgba(245,249,255,1) 100%);
-		background: linear-gradient(135deg, rgba(250,252,255,1) 0%, rgba(250,252,255,1) 50%, rgba(245,249,255,1) 50%, rgba(245,249,255,1) 100%);
-		filter: progid:DXImageTransform.Microsoft.gradient( startColorstr='#fafcff', endColorstr='#f5f9ff', GradientType=1 );
-	}
-
-	.canvas-app-canvas {
-		background-repeat: no-repeat;
-		background-position: center center;
-		background-size: 70%;
-		background-image: url("data:image/svg+xml,%3C%3Fxml version='1.0' encoding='utf-8'%3F%3E%3Csvg version='1.1' id='Layer_1' xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' x='0px' y='0px' width='300px' height='64px' viewBox='-2467.5 2469 300 64' style='enable-background:new -2467.5 2469 300 64;' xml:space='preserve'%3E%3Cstyle type='text/css'%3E .st0%7Bfill:%2315244A;%7D .st1%7Bfill:url(%23SVGID_1_);%7D .st2%7Bfill:url(%23SVGID_2_);%7D%0A%3C/style%3E%3Ctitle%3Edefold-logo-html5-splash%3C/title%3E%3Cpolygon class='st0' points='-2177,2482.9 -2175.5,2482.9 -2175.5,2486.7 -2174.4,2486.7 -2174.4,2482.9 -2173.2,2482.9 -2173.2,2481.9 -2177,2481.9 '/%3E%3Cpolygon class='st0' points='-2169.8,2484.1 -2171,2482.1 -2172.1,2482.1 -2172.1,2486.7 -2171,2486.7 -2171,2483.5 -2169.7,2485.6 -2169.7,2485.6 -2168.5,2483.5 -2168.5,2486.7 -2167.5,2486.7 -2167.5,2482.1 -2168.6,2482.1 '/%3E%3Cpath class='st0' d='M-2376,2482h-13.8v38h13.6c6.6,0,12.2-1.9,16.1-5.5c3.8-3.5,5.8-8.5,5.7-13.7v-0.1 C-2354.5,2489.3-2362.9,2482-2376,2482z M-2364,2501.2c0,6.7-4.5,10.9-11.8,10.9h-4.7v-22h4.7c7.3,0,11.8,4.2,11.8,10.9 L-2364,2501.2z'/%3E%3Cpolygon class='st0' points='-2340.9,2505 -2325.1,2505 -2325.1,2497.4 -2340.9,2497.4 -2340.9,2489.6 -2322.4,2489.6 -2322.4,2481.9 -2350.1,2481.9 -2350.1,2520 -2322.2,2520 -2322.2,2512.4 -2340.9,2512.4 '/%3E%3Cpolygon class='st0' points='-2317.1,2481.9 -2317.1,2520 -2307.9,2520 -2307.9,2505.9 -2293,2505.9 -2293,2498.4 -2307.9,2498.4 -2307.9,2489.9 -2289.6,2489.9 -2289.6,2481.9 '/%3E%3Cpolygon class='st0' points='-2233,2482.1 -2242.2,2482.1 -2242.2,2520 -2216.3,2520 -2216.3,2512.2 -2233,2512.2 '/%3E%3Cpath class='st0' d='M-2197.1,2482h-13.7v38h13.5c6.7,0,12.2-1.9,16.1-5.5c3.8-3.5,5.8-8.5,5.7-13.7v-0.1 C-2175.5,2489.3-2184,2482-2197.1,2482z M-2185.1,2501.2c0,6.7-4.5,10.9-11.8,10.9h-4.7v-22h4.7c7.3,0,11.8,4.2,11.8,10.9V2501.2z' /%3E%3Cpath class='st0' d='M-2267.5,2481.7c-10.8,0-19.6,8.8-19.6,19.7c0,10.8,8.8,19.6,19.7,19.6c10.8,0,19.6-8.8,19.6-19.6l0,0 C-2247.8,2490.5-2256.6,2481.7-2267.5,2481.7C-2267.5,2481.7-2267.5,2481.7-2267.5,2481.7z M-2258,2507.9l-8.8,5.1 c-0.5,0.3-1.2,0.3-1.8,0l-8.8-5.1c-0.5-0.3-0.9-0.9-0.9-1.5v-10.2c0-0.6,0.3-1.2,0.9-1.5l8.8-5.1c0.5-0.3,1.2-0.3,1.8,0l8.8,5.1 c0.5,0.3,0.9,0.9,0.9,1.5v10.2C-2257.1,2507-2257.4,2507.6-2258,2507.9z'/%3E%3Cpath class='st0' d='M-2423.2,2494.6l-11.1,6.4l-11.1-6.4l11.1-6.4L-2423.2,2494.6z M-2412.1,2501v12.8l11.1-6.4L-2412.1,2501z M-2467.5,2507.4l11.1,6.4V2501L-2467.5,2507.4z M-2434.3,2526.6l11.1,6.4l11.1-6.4l-11.1-6.4l11.1-6.4l-11.1-6.4l-11.1,6.4 l-11.1-6.4l-11.1,6.4l11.1,6.4l-11.1,6.4l11.1,6.4L-2434.3,2526.6z'/%3E%3ClinearGradient id='SVGID_1_' gradientUnits='userSpaceOnUse' x1='-2451.2178' y1='2525.4604' x2='-2406.2178' y2='2499.6304' gradientTransform='matrix(1 0 0 -1 0 5004)'%3E%3Cstop offset='0' style='stop-color:%231C68EC'/%3E%3Cstop offset='1' style='stop-color:%2300E9DF'/%3E%3C/linearGradient%3E%3Cpath class='st1' d='M-2412.1,2513.8v12.8l-11.1-6.4L-2412.1,2513.8z M-2434.3,2513.8V2501l-11.1-6.4v12.8L-2434.3,2513.8z M-2445.4,2469v12.8l11.1-6.4L-2445.4,2469z M-2412.1,2488.2L-2412.1,2488.2 M-2423.2,2507.4l11.1,6.4V2501l11.1,6.4v-12.8 l-11.1-6.4v-12.8l0,0l-11.1-6.4v12.8l-11.1-6.4v12.8l11.1,6.4V2507.4z'/%3E%3ClinearGradient id='SVGID_2_' gradientUnits='userSpaceOnUse' x1='-2465.9385' y1='2521.2493' x2='-2423.5085' y2='2496.7893' gradientTransform='matrix(1 0 0 -1 0 5004)'%3E%3Cstop offset='0' style='stop-color:%23FF3C2A'/%3E%3Cstop offset='1' style='stop-color:%23FFD215'/%3E%3C/linearGradient%3E%3Cpath class='st2' d='M-2434.3,2513.8V2501l11.1-6.4v12.8L-2434.3,2513.8z M-2434.3,2475.4l11.1,6.4V2469L-2434.3,2475.4z M-2456.5,2488.2L-2456.5,2488.2 M-2445.4,2494.6l11.1-6.4v-12.8l-11.1,6.4V2469l-11.1,6.4l0,0v12.8l-11.1,6.4v12.8l11.1-6.4v12.8 l11.1-6.4V2494.6z M-2456.5,2513.8v12.8l11.1-6.4L-2456.5,2513.8z'/%3E%3C/svg%3E%0A");
-	}
         </style>
     </head>
     <body>
         <div id="app-container" class="canvas-app-container">
-            <div id="running-from-file-warning" style="display: none; margin: 3em;">
+            <div id="running-from-file-warning" style="display: none; margin: 3em; text-align: center;">
                 <h1>Running from local file ⚠️</h1>
-                <p>It seems like you have opened this file by double-clicking on it. In order to test your build in a browser <b>you need to load this file from a web server</b>. You can either upload this file and the rest of the files from a Defold HTML5 bundle to a web hosting service OR host them using a local web server on your home network.</p>
-                <p><a href="https://defold.com/manuals/html5/#testing-html5-build" target="_blank">Learn more about running a local web server in the Defold HTML5 manual</a>.</p>
-            </div>
-            <div id="webgl-not-supported" style="display: none; margin: 3em;">
-                <h1>WebGL not supported ⚠️</h1>
-                <p>WebGL is not supported by your browser - visit <a href="https://get.webgl.org/">https://get.webgl.org/</a> to learn more.</p>
+                <p>To test HTML5 builds, host them on a web server or upload to a web portal.</p>
             </div>
             <div id="canvas-container" class="canvas-app-canvas-container">
                 <canvas id="canvas" class="canvas-app-canvas" tabindex="1" width="540" height="960"></canvas>
             </div>
-            <div class="buttons-background">
-                
-                
+            <div id="loader">
+                <svg id="bus" viewBox="0 0 230 130" aria-hidden="true"><rect x="8" y="12" width="214" height="94" rx="24" fill="#ffbd00"/><rect x="8" y="78" width="214" height="28" rx="14" fill="#f29a00"/><rect x="24" y="28" width="38" height="36" rx="9" fill="#27405f"/><rect x="70" y="28" width="38" height="36" rx="9" fill="#27405f"/><rect x="116" y="28" width="38" height="36" rx="9" fill="#27405f"/><path d="M164 28h40a10 10 0 0 1 10 10v32h-50z" fill="#27405f"/><rect x="206" y="78" width="16" height="12" rx="5" fill="#fff6cf"/><circle cx="62" cy="106" r="19" fill="#262a33"/><circle cx="62" cy="106" r="8" fill="#cfd6e0"/><circle cx="172" cy="106" r="19" fill="#262a33"/><circle cx="172" cy="106" r="8" fill="#cfd6e0"/></svg>
+                <b id="name"></b>
+                <div id="bar"><div id="fill"></div></div>
+                <div id="note"></div>
+                <button id="retry" type="button"></button>
             </div>
         </div>
-        <!-- -->
+
+        <script type="text/javascript">
+            // The loader stays until the first playable frame (level.script calls busReady).
+            var busText = (function () {
+                var t = {
+                    en: ['The game did not load. Check your connection and try again.', 'TRY AGAIN', 'This browser has no WebGL support. Open the game in another one.', 'BUS FEVER'],
+                    ru: ['Игра не загрузилась. Проверь интернет и попробуй ещё раз.', 'ПОВТОРИТЬ', 'Этот браузер не поддерживает WebGL. Открой игру в другом.', 'АВТОБУСНАЯ ЛИХОРАДКА'],
+                    tr: ['Oyun yüklenmedi. Bağlantını kontrol edip tekrar dene.', 'TEKRAR DENE', 'Bu tarayıcı WebGL desteklemiyor. Oyunu başka bir tarayıcıda aç.', 'OTOBÜS ATEŞİ'],
+                    de: ['Das Spiel wurde nicht geladen. Prüfe die Verbindung und versuch es noch einmal.', 'NOCH EINMAL', 'Dieser Browser kann kein WebGL. Öffne das Spiel in einem anderen.', 'BUSFIEBER'],
+                    es: ['El juego no se ha cargado. Revisa la conexión e inténtalo de nuevo.', 'REINTENTAR', 'Este navegador no admite WebGL. Abre el juego en otro.', 'FIEBRE DEL AUTOBÚS']
+                };
+                var l = (new URLSearchParams(location.search).get('lang') || navigator.language || 'en').slice(0, 2).toLowerCase();
+                if (/^(be|uk|kk|uz|ky|tg|hy|az)$/.test(l)) l = 'ru';
+                return t[l] || t.en;
+            })();
+            document.getElementById('name').textContent = busText[3];
+            var busMoved = Date.now(), busLast = -1, busSuspect = false;
+            function busProgress(p) { if (p !== busLast) { busLast = p; busMoved = Date.now(); } var f = document.getElementById('fill'); if (f) f.style.width = Math.max(4, Math.min(100, p)) + '%'; }
+            function busReady() {
+                var l = document.getElementById('loader');
+                if (!l) return;
+                l.className = 'off';
+                setTimeout(function () { if (l.parentNode) l.parentNode.removeChild(l); }, 500);
+            }
+            function busFail(i) {
+                var n = document.getElementById('note'), b = document.getElementById('retry');
+                if (!n) return;
+                document.getElementById('bar').style.display = 'none';
+                n.textContent = busText[i]; n.style.display = 'block';
+                if (i === 0) { b.textContent = busText[1]; b.style.display = 'block'; b.onclick = function () { location.reload(); }; }
+            }
+            // The engine loader reports a file it could not get only as an uncaught error. An error and then
+            // 4 s without progress, or 45 s without progress at all: offer to start over. A slow download that
+            // comes back to life still opens the game.
+            window.addEventListener('error', function () { busSuspect = true; });
+            window.addEventListener('unhandledrejection', function () { busSuspect = true; });
+            var busWatch = setInterval(function () {
+                if (!document.getElementById('loader')) { clearInterval(busWatch); return; }
+                if (document.hidden) { busMoved = Date.now(); return; }
+                if (Date.now() - busMoved > (busSuspect ? 4000 : 45000)) { clearInterval(busWatch); busFail(0); }
+            }, 1000);
+            document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+            // Phones report 3-4 pixels per point: the picture costs twice as much for no visible gain.
+            (function () {
+                var real = window.devicePixelRatio || 1;
+                if (real > 2) try { Object.defineProperty(window, 'devicePixelRatio', { get: function () { return 2; }, configurable: true }); } catch (e) {}
+            })();
+        </script>
         <script type="text/javascript" src="cpp_helper.js"></script>
         <script id="engine-loader" type="text/javascript" src="dmloader.js"></script>
-        <script id="engine-setup" type="text/javascript">
-            // From here you can configure game startup parameters via the CUSTOM_PARAMETERS object,
-            // override ProgressView to create your own loader. See dmloader.js for more details.
+        <script id="engine-setup" type="text/javascript"></script>
+        <script type="text/javascript">
+            ProgressView = {
+                addProgress: function () {},
+                updateProgress: function (p) { busProgress(p); },
+                removeProgress: function () { busProgress(100); }
+            };
+            // dev options for tests: ?arg=--config=bus.start_level=18
+            CUSTOM_PARAMETERS.engine_arguments = CUSTOM_PARAMETERS.engine_arguments.concat(new URLSearchParams(location.search).getAll('arg').filter(function () { return /^(localhost|127\.0\.0\.1)$/.test(location.hostname); }));
+            CUSTOM_PARAMETERS['unsupported_webgl_callback'] = function () { busFail(2); };
+            CUSTOM_PARAMETERS['start_error'] = function (e) { console.error(e); busFail(0); };
         </script>
         <script id="engine-start" type="text/javascript" merge="keep">
-            let bridgeScript = null
-            let bridgeTimeout = null
-            let bridgeLoaded = false
-            
-            function addLocalBridge() {
-                if (bridgeLoaded) return
-                bridgeLoaded = true
-                clearTimeout(bridgeTimeout)
+            // Playgama Bridge first, then the engine. The Bridge file is a part of the build (the
+            // bridge-defold extension puts it there): the game does not wait for a foreign server,
+            // and a portal tests exactly the code that was published.
+            var engineStarted = false;
 
-                if (bridgeScript && bridgeScript.parentNode) {
-                    bridgeScript.onload = null
-                    bridgeScript.onerror = null
-                    bridgeScript.parentNode.removeChild(bridgeScript)
-                }
-
-                window.bridge = null
-                window.playgamaBridge = null
-
-                const scriptElement = document.createElement('script')
-                scriptElement.src = './playgama-bridge.js'
-                scriptElement.onload = function() {
-                    initializeBridge()
-                }
-                document.body.appendChild(scriptElement)
+            function startEngine() {
+                if (engineStarted) return;
+                engineStarted = true;
+                EngineLoader.load("canvas", "ParkPop");
             }
-
-            bridgeScript = document.createElement('script')
-            bridgeScript.src = 'https://bridge.playgama.com/v2/stable/playgama-bridge.js'
-            bridgeScript.onload = initializeBridge
-            bridgeScript.onerror = addLocalBridge
-
-            bridgeTimeout = setTimeout(() => {
-                console.warn('CDN bridge failed to load within 2 seconds, loading local bridge')
-                addLocalBridge()
-            }, 2000)
-
-            document.head.appendChild(bridgeScript)
 
             function initializeBridge() {
-                clearTimeout(bridgeTimeout)
-                bridge.engine = 'defold'
-                bridge.gameVersion = '1.0'
-                bridge.initialize()
-                    .then(() => {
-                        if (ProgressUpdater) {
-                            bridge.setGameLoadingProgress(0)
-                            ProgressUpdater.addListener((progress) => {
-                                bridge.setGameLoadingProgress(progress);
-                            });
-                        }            
-
-                        var runningFromFileWarning = document.getElementById("running-from-file-warning");
-                        if (window.location.href.startsWith("file://")) {
-                            runningFromFileWarning.style.display = "block";
-                        } else {
-                            EngineLoader.load("canvas", "ParkPop");
-                            runningFromFileWarning.parentNode.removeChild(runningFromFileWarning);
-                        }
-                    })
-                    .catch(error => {
-                        console.log(error);
-                    })
+                if (!window.bridge) { busFail(0); return; }
+                bridge.engine = 'defold';
+                bridge.gameVersion = '1.0';
+                bridge.initialize().then(function () {
+                    if (typeof ProgressUpdater !== 'undefined') {
+                        bridge.setGameLoadingProgress(0);
+                        ProgressUpdater.addListener(function (p) { bridge.setGameLoadingProgress(p); });
+                    }
+                    startEngine();
+                }).catch(function (e) {
+                    console.error('bridge init failed', e);
+                    busFail(0);
+                });
             }
+
+            (function () {
+                var s = document.createElement('script');
+                s.src = './playgama-bridge.js';
+                s.onload = initializeBridge;
+                s.onerror = function () { busFail(0); };
+                document.head.appendChild(s);
+            })();
         </script>
     </body>
 </html>

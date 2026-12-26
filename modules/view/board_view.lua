@@ -1,5 +1,5 @@
--- 3D Lot and bays on screen: 3D buses, 3D garages/barriers, 3D park props, bay pier, sim events -> animations.
--- Vehicles are visual only (no scripts); this module owns their game objects.
+-- The place on screen: ground, roads, lot, waiting spots, garages, road blocks, decor and vehicles;
+-- turns sim events into animations. Vehicles are visual only (no scripts), this module owns their objects.
 local config = require("modules.config")
 local layout = require("modules.view.layout")
 local palette = require("modules.view.palette")
@@ -10,58 +10,57 @@ local rules = require("modules.sim.rules")
 local tile = require("modules.view.tile")
 local route = require("modules.view.route")
 local camera3d = require("modules.view.camera3d")
+local decor = require("modules.view.decor")
+local ambient = require("modules.view.ambient")
 
 local M = {}
 M.__index = M
 
-local BUS_FACTORIES = {
-	s    = "/level#bus_s_factory",
-	m    = "/level#bus_m_factory",
-	l    = "/level#bus_l_factory",
-	limo = "/level#bus_limo_factory",
-	xl   = "/level#bus_xl_factory",
-}
-local GARAGE_FACTORY  = "/level#garage_factory"
-local BARRIER_FACTORY = "/level#barrier_factory"
-local BENCH_FACTORY   = "/level#bench_factory"
-local BUSH_FACTORY    = "/level#bush_factory"
-local FLOWERS_FACTORY = "/level#flowers_factory"
-
-local IMG_ARROW = 32
-local Z_BACK, Z_LOT, Z_BAY, Z_GROUND = -0.9, -0.5, 0.0, 0.0
-local ROOF_Z = { s = 0.90, m = 0.90, l = 0.90, limo = 0.80, xl = 1.02 }
+local GROUND = "/ground#model"
+local SUN = vmath.normalize(vmath.vector3(-0.46, -0.30, 0.84))
+local Z_GROUND = 0.0
+local ROOF_PX = 128 -- arrow picture
+-- height of the roof and where the driving sign sits along the vehicle (free of hatches), lot units
+local ROOF_Z = { s = 0.83, m = 0.85, l = 0.87, limo = 0.65, xl = 0.91 }
+local SIGN_X = { s = 0.12, m = 0.12, l = -0.10, limo = -0.18, xl = 0.10 }
 
 local function url(id, comp) return msg.url(nil, id, comp) end
 
-function M.new(st, L)
+-- o.path / o.half: the walkway, so that decor keeps away from it; o.photo: no letters and digits anywhere
+function M.new(st, L, theme, o)
 	local self = setmetatable({
-		st = st, L = L, buses = {}, bays = {}, bay_ads = {},
-		garages = {}, garage_labels = {}, barriers = {},
-		props = {}, park_paths = {},
-		belt_tracks = {}, belt_ghosts = {}, movers = {}, labels = true,
+		st = st, L = L, theme = theme, opts = o or {}, buses = {}, bays = {}, bay_marks = {},
+		garages = {}, garage_labels = {}, garage_chips = {}, blocks = {}, spots = {}, props = {}, glows = {},
+		movers = {}, labels = not (o and o.photo), time = 0,
 	}, M)
-	self.park_bg = tile.new(Z_BACK + 0.05, nil, "bg")
-	self.lot_bg = tile.new(Z_BACK + 0.06, nil, "bg")
-	self.lot_bg2 = tile.new(Z_BACK + 0.06, nil, "bg")
-	self.lot_border = tile.new(Z_LOT - 0.01, nil, "mid")
-	self.lot = tile.new(Z_LOT, nil, "mid")
-	self.pier_rim = tile.new(Z_BAY - 0.03, nil, "mid")
-	self.pier = tile.new(Z_BAY - 0.02, nil, "mid")
-	self.road_rings = { tile.new(Z_LOT + 0.01, "ring"), tile.new(Z_LOT + 0.01, "ring") }
-	for i in ipairs(st.bays) do
-		self.bays[i] = tile.new(Z_BAY, "slot")
-		self.bay_ads[i] = tile.new(Z_BAY + 0.01, "icon_ad")
+	for i, bay in ipairs(st.bays) do
+		self.bays[i] = tile.new(0, "slot")
+		self.bay_marks[i] = tile.new(1, bay.kind == "vip" and "icon_crown" or "icon_plus")
 	end
-	for i in ipairs(st.garages) do
-		self.garages[i] = factory.create(GARAGE_FACTORY, vmath.vector3(0, 0, Z_GROUND))
+	for i, g in ipairs(st.garages) do
+		self.garages[i] = factory.create("/level#garage_factory")
 		self.garage_labels[i] = tile.new(30, nil, "overlay")
+		self.garage_chips[i] = {}
+		for k = 1, g.belt and 3 or 0 do self.garage_chips[i][k] = tile.new(30, "ui_badge", "overlay") end
 	end
-	for i in ipairs(st.barriers) do
-		self.barriers[i] = factory.create(BARRIER_FACTORY, vmath.vector3(0, 0, Z_GROUND))
+	for i, b in ipairs(st.barriers) do
+		self.blocks[i] = {}
+		for k = 1, math.max(1, math.floor(b.len + 0.5)) do
+			local id = factory.create("/level#" .. theme.block .. "_factory")
+			if theme.block_tint then go.set(url(id, "model"), "tint", palette.hex(theme.block_tint)) end
+			self.blocks[i][k] = id
+		end
 	end
-	for _, id in ipairs(st.order) do self:spawn(id) end
+	-- a painted parking spot under everything that starts on the lot
+	for _, id in ipairs(st.order) do
+		local b = st.buses[id].box
+		self.spots[#self.spots + 1] = { t = tile.new(0, "spot"), x = b.x, y = b.y, len = config.SIZES[st.buses[id].size].len, a = math.deg(b.angle) }
+		self:spawn(id)
+	end
+	self.air = ambient.new(theme, L)
+	self:paint_theme()
 	self:relayout(L)
-	-- level start: 3D vehicles pop in one after another
+	-- level start: vehicles pop in one after another
 	for i, id in ipairs(st.order) do
 		local root = self.buses[id].root
 		go.set_scale(0.01, root)
@@ -70,25 +69,34 @@ function M.new(st, L)
 	return self
 end
 
-local function shadow_scale(u)
-	local k = u / 31.5
-	return vmath.vector3(k, k, 1)
+-- Colours and light of the location
+function M:paint_theme()
+	local t, hex = self.theme, palette.hex
+	local function set(name, v) go.set(GROUND, name, v) end
+	set("ground_a", hex(t.ground[1])); set("ground_b", hex(t.ground[2]))
+	set("speck_a", hex(t.speck[1], t.speck.density)); set("speck_b", hex(t.speck[2], t.speck.stretch))
+	set("road", hex(t.road)); set("road_edge", hex(t.edge)); set("road_line", hex(t.line, 0.55))
+	set("lot_a", hex(t.lot[1])); set("lot_b", hex(t.lot[2])); set("lot_line", hex(t.lot[3]))
+	if t.water then set("water_color", hex(t.water)) end
+	msg.post("@render:", "theme", {
+		sun_dir = vmath.vector4(SUN.x, SUN.y, SUN.z, 0),
+		sun_color = hex(t.sun[1]), sky_color = hex(t.sun[2]), bounce_color = hex(t.sun[3]),
+		shadow_color = t.dark and vmath.vector4(0.02, 0.03, 0.12, 0.42) or vmath.vector4(0.06, 0.09, 0.24, 0.30),
+		clear_color = hex(t.ground[1]),
+	})
 end
 
 function M:spawn(id)
 	local bus = self.st.buses[id]
-	local ids = collectionfactory.create(BUS_FACTORIES[bus.size] or BUS_FACTORIES.m, vmath.vector3(0, 0, Z_GROUND))
+	local ids = collectionfactory.create("/level#bus_" .. bus.size .. "_factory", vmath.vector3(0, 0, Z_GROUND))
 	local v = {
 		root = ids[hash("/root")],
 		body = ids[hash("/body")],
 		mesh = ids[hash("/mesh")],
 		top = ids[hash("/top")],
 		badge = ids[hash("/badge")],
-		shadow = ids[hash("/shadow")],
 	}
 	self.buses[id] = v
-	go.set(url(v.shadow, "sprite"), "tint", palette.SHADOW)
-	sprite.play_flipbook(url(v.shadow, "sprite"), "shadow_" .. bus.size)
 	sprite.play_flipbook(url(v.top, "roof"), bus.turning and "turn" or "arrow")
 	self:paint(id)
 	return v
@@ -97,13 +105,13 @@ end
 function M:paint(id)
 	local bus, v = self.st.buses[id], self.buses[id]
 	if not v then return end
-	local tint = bus.hidden and palette.HIDDEN or palette.of(bus.color)
-	go.set(url(v.mesh, "model"), "tint", tint)
-	local roof = bus.hidden and vmath.vector4(1, 1, 1, 0) or palette.WHITE
-	go.set(url(v.top, "roof"), "tint", roof)
+	go.set(url(v.mesh, "model"), "tint", bus.hidden and palette.HIDDEN or palette.of(bus.color))
+	go.set(url(v.top, "roof"), "tint", vmath.vector4(1, 1, 1, bus.hidden and 0 or 1))
 	local text = ""
-	if bus.state ~= "lot" and bus.left > 0 then text = tostring(bus.left) end
+	if bus.hidden then text = "?"
+	elseif bus.state ~= "lot" and bus.left > 0 then text = tostring(bus.left) end
 	go.set(url(v.badge, "count"), "text", self.labels and text or "")
+	go.set(url(v.badge, "count"), "color", bus.hidden and palette.HIDDEN_MARK or palette.WHITE)
 end
 
 -- Where a bus stands for its current state (pixels, degrees, lot unit used for its size)
@@ -117,21 +125,21 @@ function M:pose(id)
 	return vmath.vector3(p.x, p.y, Z_GROUND), 90, L.bay_unit
 end
 
+local function set_heights(v, size, u)
+	local roof = ROOF_Z[size] * u
+	go.set_position(vmath.vector3(SIGN_X[size] * u, 0, roof + 1.5), v.top)
+	go.set_position(vmath.vector3(0, 0, roof + 2), v.badge)
+end
+
 local function set_size(self, id, u)
 	local v, bus = self.buses[id], self.st.buses[id]
 	go.set_scale(vmath.vector3(u, u, u), v.mesh)
-	local bs = shadow_scale(u)
-	go.set(url(v.shadow, "sprite"), "scale", bs)
-	go.set_position(vmath.vector3(u * 0.08, -u * 0.12, 0.02), v.shadow)
-	local roof_h = (ROOF_Z[bus.size] or 0.90) * u
-	go.set_position(vmath.vector3(0, 0, roof_h + 1), v.top)
-	local a = u * 0.56 / IMG_ARROW
+	set_heights(v, bus.size, u)
+	local a = u * 0.66 / ROOF_PX
 	go.cancel_animations(url(v.top, "roof"), "scale")
 	go.set(url(v.top, "roof"), "scale", vmath.vector3(a, a, 1))
 	v.roof_scale, v.free = a, nil -- mark_free re-applies the pulse
-	go.set_position(vmath.vector3(0, 0, roof_h + u * 0.35), v.badge)
-	local text = bus.hidden and u * 0.95 or u * 0.58
-	local s = math.max(tile.MIN_TEXT, text) / 40
+	local s = math.max(tile.MIN_TEXT, bus.hidden and u * 0.85 or u * 0.72) / 40
 	go.set(url(v.badge, "count"), "scale", vmath.vector3(s, s, 1))
 end
 
@@ -139,189 +147,158 @@ local function place(self, id)
 	local v = self.buses[id]
 	self.movers[id] = nil
 	go.cancel_animations(v.mesh, "scale")
-	go.cancel_animations(url(v.shadow, "sprite"), "scale")
 	local pos, deg, u = self:pose(id)
 	go.cancel_animations(v.root, "position")
 	go.cancel_animations(v.body, "euler.z")
-	go.cancel_animations(v.shadow, "euler.z")
 	go.set_position(pos, v.root)
 	go.set(v.body, "euler.z", deg)
-	go.set(v.shadow, "euler.z", deg)
 	set_size(self, id, u)
 end
 
+local BAY_LOOK = { vip = "slot_vip", locked = "slot_locked" }
+
 function M:paint_bays()
 	local L = self.L
-	local n = #self.st.bays
-	local ph = L.bay_unit * (L.max_bus_len + 0.55)
-	local px = L.portrait and (L.w * 0.5) or (L.bays.x + L.bays.w * 0.5)
-	local pw = L.portrait and (L.w * 2.2) or (L.slot_w * n + L.slot_w * 0.3)
-	local py = L.bays.y + L.bays.h * 0.5
-	tile.set(self.pier_rim, { x = px, y = py, w = pw + 8, h = ph + 10, tint = palette.PIER_RIM })
-	tile.set(self.pier, { x = px, y = py, w = pw, h = ph, tint = palette.PANEL })
 	for i, bay in ipairs(self.st.bays) do
 		local p = L.bay_pos[i]
-		local anim, tint, text = "slot", palette.WHITE, ""
-		if bay.kind == "vip" then
-			anim, text = "slot_vip", "VIP"
-		elseif bay.kind == "locked" then
-			anim, text = "slot_locked", ""
-		end
-		local w, h = math.max(L.slot_w * 0.8, 20), L.bay_unit * (L.max_bus_len + 0.15)
-		tile.set(self.bays[i], { x = p.x, y = p.y, w = w, h = h, anim = anim, tint = tint,
-			text = self.labels and (bay.kind == "vip" and text or "") or "",
-			text_px = math.min(w * 0.44, h * 0.28),
-			text_color = palette.GOLD })
-		local ad = self.bay_ads[i]
-		local s = math.min(w * 0.55, h * 0.22)
-		tile.set(ad, { x = p.x, y = p.y - h * 0.30, w = s, h = s, tint = palette.WHITE })
-		tile.show(ad, bay.kind == "locked" and self.labels)
+		local w, h = math.min(L.slot_w * 0.92, L.bay_unit * 1.5), L.bay_unit * (L.max_bus_len + 0.30)
+		tile.set(self.bays[i], { x = p.x, y = p.y, w = w, h = h, anim = BAY_LOOK[bay.kind] or "slot", tint = palette.WHITE })
+		local m = self.bay_marks[i]
+		local s = math.min(w * 0.72, h * 0.34)
+		tile.set(m, { x = p.x, y = p.y, w = s, h = s, tint = bay.kind == "locked" and palette.hex("5ef08a") or palette.WHITE })
+		tile.show(m, bay.kind == "locked" or bay.kind == "vip")
 	end
 end
 
--- Garage: 3D building with floating count badge
+-- Garage: the roof has the colour of the next vehicle, the number is how many are inside.
+-- An open garage ("belt") also shows the three after it as chips.
 function M:paint_garages()
 	local L = self.L
 	for i, g in ipairs(self.st.garages) do
 		local x, y = layout.lot_to_world(L, g.x, g.y)
 		local gid = self.garages[i]
-		local count = #g.queue
+		local count, u = #g.queue, L.unit
+		local nxt = g.queue[1]
 		go.set_position(vmath.vector3(x, y, 0), gid)
 		go.set(gid, "euler.z", math.deg(g.angle))
-		go.set_scale(vmath.vector3(g.len * L.unit / 1.50, g.wid * L.unit / 1.05, L.unit), gid)
-		go.set(url(gid, "model"), "tint", count > 0 and palette.WHITE or palette.BUTTON_OFF)
-		tile.set(self.garage_labels[i], {
-			x = x, y = y, z = L.unit * 1.18,
-			text = (self.labels and count > 0) and tostring(count) or "",
-			text_px = L.unit * 0.72, text_color = palette.CREAM,
-		})
+		go.set_scale(vmath.vector3(g.len * u / 1.03, g.wid * u / 1.05, u), gid)
+		go.set(url(gid, "model"), "tint", nxt and (nxt.hidden and palette.HIDDEN or palette.of(nxt.color)) or palette.BUTTON_OFF)
+		local chips = self.garage_chips[i]
+		tile.set(self.garage_labels[i], { x = x, y = y - (#chips > 0 and u * 0.14 or 0), z = u * 1.02,
+			text = (self.labels and count > 0) and tostring(count) or "", text_px = u * 0.62, text_color = palette.WHITE })
+		for k, chip in ipairs(chips) do
+			local spec = g.queue[k + 1]
+			local s = u * 0.25
+			tile.set(chip, { x = x + (k - 2) * s * 1.15, y = y + u * 0.26, z = u * 1.02, w = s, h = s,
+				tint = spec and (spec.hidden and palette.HIDDEN or palette.of(spec.color)) or palette.WHITE })
+			tile.show(chip, spec ~= nil)
+		end
 	end
 end
 
--- Static barriers: 3D striped hazard roadblocks
-function M:paint_barriers()
+function M:paint_blocks()
 	local L = self.L
 	for i, b in ipairs(self.st.barriers) do
-		local x, y = layout.lot_to_world(L, b.x, b.y)
-		local bid = self.barriers[i]
-		go.set_position(vmath.vector3(x, y, 0), bid)
-		go.set(bid, "euler.z", math.deg(b.angle))
-		go.set_scale(vmath.vector3(b.len * L.unit / 1.9, b.wid * L.unit / 0.54, L.unit), bid)
+		local n = #self.blocks[i]
+		local dx, dy = math.cos(b.angle), math.sin(b.angle)
+		for k, id in ipairs(self.blocks[i]) do
+			local d = ((k - 0.5) / n - 0.5) * b.len
+			local x, y = layout.lot_to_world(L, b.x + dx * d, b.y + dy * d)
+			go.set_position(vmath.vector3(x, y, 0), id)
+			go.set(id, "euler.z", math.deg(b.angle))
+			go.set_scale(vmath.vector3(b.len / n * L.unit, math.min(1.4, b.wid / 0.46) * L.unit, L.unit), id)
+		end
 	end
 end
 
--- Park decoration: beige footpaths + 3D benches, bushes & flowers along the outer grass pockets
-local function clear_park_props(self)
+local function clear_props(self)
 	for _, id in ipairs(self.props) do
 		if go.exists(id) then go.delete(id) end
 	end
-	for _, t in ipairs(self.park_paths) do tile.delete(t) end
-	self.props, self.park_paths = {}, {}
+	for _, t in ipairs(self.glows) do tile.delete(t) end
+	self.props, self.glows = {}, {}
 end
 
-local function spawn_prop(self, fact, x, y, scale, rot_deg)
-	local id = factory.create(fact, vmath.vector3(x, y, 0))
-	go.set_scale(vmath.vector3(scale, scale, scale), id)
-	go.set(id, "euler.z", rot_deg or 0)
-	self.props[#self.props + 1] = id
+-- A window rectangle as a box on the ground
+local function ground_box(L, x0, y0, x1, y1)
+	local ax, ay = camera3d.screen_to_plane(L.w, L.h, x0, y0, 0)
+	local bx, by = camera3d.screen_to_plane(L.w, L.h, x1, y1, 0)
+	local cx = camera3d.screen_to_plane(L.w, L.h, x0, y1, 0)
+	local dx = camera3d.screen_to_plane(L.w, L.h, x1, y1, 0)
+	return { math.min(ax, cx), ay, math.max(bx, dx), by }
 end
 
-local function paint_park_props(self)
-	clear_park_props(self)
-	local L = self.L
-	local lp = L.loop
-	local s = math.max(20, math.min(lp.w, lp.h) * 0.17)
-	if L.portrait then
-		-- Side garden paths leading out from left/right grass pockets like Bus Fever Party
-		for _, side in ipairs({ -1, 1 }) do
-			local px = side < 0 and (lp.x + lp.w * 0.04) or (lp.x + lp.w * 0.96)
-			local py = lp.y + lp.h * 0.25
-			local pt = tile.new(Z_BACK + 0.10, nil, "mid")
-			tile.set(pt, { x = px, y = py, w = lp.w * 0.20, h = s * 0.72, tint = palette.PARK_PATH, rot = side * 12 })
-			self.park_paths[#self.park_paths + 1] = pt
-			spawn_prop(self, BENCH_FACTORY, px, py + s * 0.55, s * 0.95, side * -12)
-			spawn_prop(self, BUSH_FACTORY, px - side * s * 0.35, py + s * 1.35, s * 1.15, side * 25)
-			spawn_prop(self, FLOWERS_FACTORY, px + side * s * 0.18, py - s * 0.50, s * 1.25, 0)
-		end
-	else
-		local rx = lp.x + lp.w * 0.10
-		local lx = lp.x + lp.w * 0.90
-		local py = lp.y + lp.h * 0.12
-		spawn_prop(self, BUSH_FACTORY, rx, py, s * 1.0, 15)
-		spawn_prop(self, BENCH_FACTORY, lx, py + s * 0.35, s * 0.85, -15)
-		spawn_prop(self, FLOWERS_FACTORY, rx + s * 0.9, py - s * 0.2, s * 1.1, 0)
+function M:paint_decor()
+	clear_props(self)
+	local L, t = self.L, self.theme
+	local m, e = L.road_margin + L.base * 0.12, L.base * 0.12
+	local lot, band = L.lot_box, L.band
+	local boxes = {
+		{ lot[1] - m, lot[2] - m, lot[3] + m, lot[4] + m },
+		{ band[1], band[2] - e, band[3], band[4] + e },
+		ground_box(L, L.header.x, L.header.y - e, L.header.x + L.header.w, L.h * 1.2),
+		ground_box(L, L.buttons.x - e, 0, L.buttons.x + L.buttons.w + e, L.buttons.y + L.buttons.h + e),
+	}
+	local sign = self.opts.sign and self.opts.sign()
+	if sign then boxes[#boxes + 1] = { sign.x - sign.s * 0.5, sign.y - sign.s * 0.9, sign.x + sign.s * 0.5, sign.y + sign.s * 0.4 } end
+	if t.water then
+		boxes[#boxes + 1] = L.portrait and { -L.w * 2, L.water_d - L.base * 0.6, L.w * 3, L.h * 3 }
+			or { L.water_d - L.base * 0.6, -L.h * 2, L.w * 4, L.h * 3 }
 	end
-end
-
--- Belt garages: a visible conveyor with queued sprites behind the gate
-function M:paint_belts()
-	local L = self.L
-	for _, t in ipairs(self.belt_tracks) do tile.delete(t) end
-	for _, list in pairs(self.belt_ghosts) do
-		for _, t in ipairs(list) do tile.delete(t) end
+	local seed = self.opts.seed or 1 -- the same level always looks the same
+	local function rnd()
+		seed = (seed * 16807.0) % 2147483647
+		return seed / 2147483647
 	end
-	self.belt_tracks, self.belt_ghosts = {}, {}
-	for gi, g in ipairs(self.st.garages) do
-		if g.belt and #g.queue > 0 then
-			local gx, gy = layout.lot_to_world(L, g.x, g.y)
-			local dx, dy = -math.cos(g.angle), -math.sin(g.angle)
-			local d = 0
-			local ghosts = {}
-			for _, spec in ipairs(g.queue) do
-				local len = config.SIZES[spec.size].len
-				local dist = g.len * 0.5 + 0.45 + d + len * 0.5
-				local t = tile.new(0.03, "bus_" .. spec.size)
-				tile.set(t, { x = gx + dx * dist * L.unit, y = gy + dy * dist * L.unit,
-					w = len * L.unit, h = L.unit, tint = palette.of(spec.color), rot = math.deg(g.angle) })
-				ghosts[#ghosts + 1] = t
-				d = d + len + 0.3
-			end
-			local track_len = 0.6 + d
-			local mid = g.len * 0.5 + track_len * 0.5
-			local track = tile.new(0.01, "belt", "mid")
-			tile.set(track, { x = gx + dx * mid * L.unit, y = gy + dy * mid * L.unit,
-				w = track_len * L.unit, h = L.unit * 0.95, tint = palette.BELT, rot = math.deg(g.angle) })
-			self.belt_tracks[#self.belt_tracks + 1] = track
-			self.belt_ghosts[gi] = ghosts
+	for _ = 1, 5 do rnd() end
+	local list = decor.place({ theme = t, unit = L.base, view = ground_box(L, -L.base * 0.5, -L.base, L.w + L.base * 0.5, L.h + L.base * 0.5),
+		boxes = boxes, path = self.opts.path and self.opts.path(), half = (self.opts.width and self.opts.width() or 0) * 0.5, rnd = rnd })
+	for i, p in ipairs(list) do
+		local id = factory.create("/level#" .. p.model .. "_factory", vmath.vector3(p.x, p.y, 0))
+		go.set_scale(vmath.vector3(p.s, p.s, p.s), id)
+		go.set(id, "euler.z", p.rot)
+		go.set(url(id, "model"), "tint", palette.hex(p.tint or "ffffff", 0.22)) -- alpha: hardly any gloss
+		self.props[i] = id
+		if p.glow then
+			local s = L.base * 4.2
+			local g = tile.new(0.5, "glow")
+			tile.set(g, { x = p.x, y = p.y, w = s, h = s, tint = palette.hex(p.glow, 0.42) })
+			self.glows[#self.glows + 1] = g
 		end
 	end
 end
 
 function M:relayout(L)
 	self.L = L
-	local pier_y = L.bays.y + L.bays.h * 0.5
-	if L.portrait then
-		tile.set(self.park_bg, { x = L.w * 0.5, y = pier_y + L.h * 0.75, w = L.w * 2.6, h = L.h * 1.5, tint = palette.PARK_GRASS })
-		tile.set(self.lot_bg, { x = L.w * 0.5, y = pier_y - L.h * 0.75, w = L.w * 2.6, h = L.h * 1.5, tint = palette.hex("d2dce8") })
-		tile.show(self.lot_bg2, false)
-	else
-		local split_x = (L.lot.x + L.lot.w + L.loop.x) * 0.5
-		local left_w = L.w * 1.6
-		local right_w = L.w * 1.6
-		tile.show(self.lot_bg2, false)
-		tile.set(self.lot_bg, { x = split_x - left_w * 0.5, y = L.h * 0.5, w = left_w, h = L.h * 2.6, tint = palette.hex("d2dce8") })
-		tile.set(self.park_bg, { x = split_x + right_w * 0.5, y = L.h * 0.5, w = right_w, h = L.h * 2.6, tint = palette.PARK_GRASS })
+	local t, b = self.theme, L.base
+	local lot, band = L.lot_box, L.band
+	local function set(name, x, y, z, w) go.set(GROUND, name, vmath.vector4(x, y, z, w)) end
+	go.set_position(vmath.vector3(L.w * 0.5, L.h * 0.5, 0), "/ground")
+	go.set_scale(vmath.vector3(L.w * 3, L.h * 3, 1), "/ground")
+	set("pattern", t.pattern[1] * b, t.pattern[2], t.pattern[3] * b, t.pattern[4])
+	set("pattern2", t.tiles[1] * b, t.tiles[2], t.speck.cell * b, t.speck.r * b)
+	set("lot", (lot[1] + lot[3]) * 0.5, (lot[2] + lot[4]) * 0.5, (lot[3] - lot[1]) * 0.5, (lot[4] - lot[2]) * 0.5)
+	set("band", (band[1] + band[3]) * 0.5, (band[2] + band[4]) * 0.5, (band[3] - band[1]) * 0.5, (band[4] - band[2]) * 0.5)
+	set("size", L.unit, L.road_margin, math.max(3, L.unit * 0.14), t.clouds)
+	-- the sea: behind the header in portrait, on the right in landscape (the road crosses it as a bridge)
+	L.water_d = L.portrait and (L.loop.y + L.loop.h + b * 0.9) or (L.loop.x + L.loop.w + b * 0.9)
+	set("water", L.portrait and 0 or 1, L.portrait and 1 or 0, L.water_d, t.water and 1 or 0)
+	for _, s in ipairs(self.spots) do
+		local x, y = layout.lot_to_world(L, s.x, s.y)
+		tile.set(s.t, { x = x, y = y, w = (s.len + 0.10) * L.unit, h = 1.10 * L.unit, rot = s.a, tint = palette.WHITE })
 	end
-	local lw, lh = self.st.lot.w * L.unit, self.st.lot.h * L.unit
-	local cx, cy = L.lot_x + lw * 0.5, L.lot_y + lh * 0.5
-	local pad = L.unit * 0.35
-	tile.set(self.lot_border, { x = cx, y = cy, w = lw + pad * 2 + 8, h = lh + pad * 2 + 8, tint = palette.LOT_BORDER })
-	tile.set(self.lot, { x = cx, y = cy, w = lw + pad * 2, h = lh + pad * 2, tint = palette.ASPHALT })
-	local min_dim = math.min(lw, lh)
-	tile.set(self.road_rings[1], { x = cx, y = cy, w = min_dim * 0.48, h = min_dim * 0.48, tint = vmath.vector4(1, 1, 1, 0.45) })
-	tile.set(self.road_rings[2], { x = cx, y = cy, w = min_dim * 0.82, h = min_dim * 0.82, tint = vmath.vector4(1, 1, 1, 0.45) })
 	self:paint_bays()
 	self:paint_garages()
-	self:paint_barriers()
-	self:paint_belts()
-	paint_park_props(self)
+	self:paint_blocks()
+	self:paint_decor()
+	self.air:relayout(L)
 	for id in pairs(self.buses) do
 		if self.st.buses[id].state ~= "gone" then place(self, id) end
 	end
 end
 
--- Vehicles that can leave right now: their arrow disc breathes brightly on the 3D roof;
--- blocked buses keep a dimmer roof arrow so free moves pop out at a glance.
+-- Vehicles that can leave right now: their sign breathes; blocked ones have a dim sign,
+-- so free moves stand out at a glance.
 function M:mark_free()
 	local free_now = {}
 	for _, id in ipairs(rules.free_buses(self.st)) do free_now[id] = true end
@@ -334,12 +311,9 @@ function M:mark_free()
 			local a = v.roof_scale
 			go.cancel_animations(roof, "scale")
 			go.set(roof, "scale", vmath.vector3(a, a, 1))
-			if not bus.hidden then
-				local tint = free and palette.WHITE or vmath.vector4(0.86, 0.90, 0.96, 0.58)
-				go.set(roof, "tint", tint)
-			end
+			if not bus.hidden then go.set(roof, "tint", vmath.vector4(1, 1, 1, free and 1 or 0.55)) end
 			if free then
-				go.animate(roof, "scale", go.PLAYBACK_LOOP_PINGPONG, vmath.vector3(a * 1.24, a * 1.24, 1), go.EASING_INOUTSINE, 0.42)
+				go.animate(roof, "scale", go.PLAYBACK_LOOP_PINGPONG, vmath.vector3(a * 1.2, a * 1.2, 1), go.EASING_INOUTSINE, 0.42)
 			end
 		end
 	end
@@ -349,9 +323,9 @@ function M:warn(on)
 	if on == (self.warning or false) then return end
 	self.warning = on
 	for i, bay in ipairs(self.st.bays) do
-		local id = self.bays[i].id
+		local id = self.bay_marks[i].id
 		if on and bay.kind == "locked" then
-			juice.pulse(id, 0.1, 0.35)
+			juice.pulse(id, 0.35, 0.35)
 		else
 			go.cancel_animations(id, "scale")
 			go.set_scale(1, id)
@@ -360,9 +334,8 @@ function M:warn(on)
 end
 
 function M:set_labels(visible)
-	self.labels = visible
+	self.labels = visible and not self.opts.photo
 	for id in pairs(self.buses) do self:paint(id) end
-	self:paint_bays()
 	self:paint_garages()
 end
 
@@ -413,7 +386,7 @@ local function smooth(k) return k * k * (3 - 2 * k) end
 local function accelerate(k) return k * k end
 
 local function puff(self, x, y, size)
-	local t = tile.new(self.L.unit * 0.22, "disc", "overlay")
+	local t = tile.new(self.L.unit * 0.22, "puff", "overlay")
 	tile.set(t, { x = x, y = y, w = size, h = size, tint = vmath.vector4(0.92, 0.96, 1, 0.45) })
 	local life = 0.35
 	go.animate(t.id, "scale", go.PLAYBACK_ONCE_FORWARD, vmath.vector3(1.7, 1.7, 1), go.EASING_OUTQUAD, life)
@@ -451,7 +424,6 @@ local function depart(self, id, time)
 	go.cancel_animations(v.root, "position")
 	go.set_position(vmath.vector3(p.x, p.y, Z_GROUND), v.root)
 	go.set(v.body, "euler.z", 90)
-	go.set(v.shadow, "euler.z", 90)
 end
 
 local function teleport(self, id, time)
@@ -491,11 +463,9 @@ local function update_depart(self, m, dt)
 		local e = smooth(k)
 		local deg = 90 + (m.target_deg - 90) * e
 		go.set(v.body, "euler.z", deg)
-		go.set(v.shadow, "euler.z", deg)
 		if k >= 1 then
 			m.phase, m.t = 3, 0
 			go.set(v.body, "euler.z", m.target_deg)
-			go.set(v.shadow, "euler.z", m.target_deg)
 		end
 	else
 		local t = m.time * 0.48
@@ -518,6 +488,9 @@ local function update_depart(self, m, dt)
 end
 
 function M:update(dt)
+	self.time = self.time + dt
+	go.set(GROUND, "clock", vmath.vector4(self.time, 0, 0, 0))
+	self.air:update(dt)
 	for id, m in pairs(self.movers) do
 		if m.kind == "depart" then
 			update_depart(self, m, dt)
@@ -529,16 +502,12 @@ function M:update(dt)
 			go.set_position(vmath.vector3(x, y, Z_GROUND), v.root)
 			local deg = math.deg(a)
 			go.set(v.body, "euler.z", deg)
-			go.set(v.shadow, "euler.z", deg)
 			local g = math.max(0, (k - 0.6) / 0.4)
 			local u = m.unit_from + (m.unit_to - m.unit_from) * g
 			local w = math.sin(m.t * 26) * 0.04 * (1 - k)
 			go.set_scale(vmath.vector3(u * (1 + w), u * (1 - w), u), v.mesh)
-			go.set(url(v.shadow, "sprite"), "scale", shadow_scale(u))
-			local roof_h = (ROOF_Z[self.st.buses[id].size] or 0.90) * u
-			go.set_position(vmath.vector3(0, 0, roof_h + 1), v.top)
-			go.set_position(vmath.vector3(0, 0, roof_h + u * 0.35), v.badge)
-			local arr_s = u * 0.56 / IMG_ARROW
+			set_heights(v, self.st.buses[id].size, u)
+			local arr_s = u * 0.66 / ROOF_PX
 			go.set(url(v.top, "roof"), "scale", vmath.vector3(arr_s, arr_s, 1))
 			m.puff_t = m.puff_t - dt
 			if m.puff_t <= 0 and k < 0.92 then
@@ -555,7 +524,7 @@ function M:update(dt)
 					juice.squash(v.body, 1)
 					local p = go.get_position(v.root)
 					juice.confetti(p.x, p.y, 7, self.L.unit * 0.32, { palette.of(self.st.buses[id].color), palette.GOLD },
-						function() return tile.new(self.L.bay_unit * 0.9, "star", "overlay").id end, 96)
+						function() return tile.new(self.L.bay_unit * 0.9, "star", "overlay").id end, 128)
 				end
 			end
 		end
@@ -589,7 +558,6 @@ function M:on_event(ev)
 		place(self, id)
 		juice.pop(self.buses[id].root, 1)
 		self:paint_garages()
-		self:paint_belts()
 	elseif t == "reveal" or t == "recolor" then
 		for _, bid in ipairs(ev.buses or { id }) do
 			if self.buses[bid] then
@@ -603,9 +571,11 @@ function M:on_event(ev)
 		if v then
 			local deg = math.deg(ev.angle)
 			go.cancel_animations(v.body, "euler.z")
-			go.cancel_animations(v.shadow, "euler.z")
-			go.animate(v.body, "euler.z", go.PLAYBACK_ONCE_FORWARD, deg, go.EASING_OUTQUAD, 0.16)
-			go.animate(v.shadow, "euler.z", go.PLAYBACK_ONCE_FORWARD, deg, go.EASING_OUTQUAD, 0.16)
+			go.animate(v.body, "euler.z", go.PLAYBACK_ONCE_FORWARD, deg, go.EASING_INOUTQUAD, 0.3)
+			-- over the roofs of the neighbours
+			go.cancel_animations(v.body, "position.z")
+			go.set(v.body, "position.z", 0)
+			go.animate(v.body, "position.z", go.PLAYBACK_ONCE_PINGPONG, self.L.unit * 1.3, go.EASING_OUTQUAD, 0.34)
 			juice.pop(url(v.top, "roof"), v.roof_scale or 1)
 			audio.play("tap", 0.7, 0.5)
 		end
@@ -620,7 +590,8 @@ function M:on_event(ev)
 		local blocker = ev.blocker and ev.blocker > 0 and self.buses[ev.blocker]
 		if blocker then
 			juice.shake(blocker.root, self.L.unit * 0.12)
-			juice.flash(url(blocker.mesh, "model"), palette.of(self.st.buses[ev.blocker].color))
+			local b = self.st.buses[ev.blocker]
+			juice.flash(url(blocker.mesh, "model"), b.hidden and palette.HIDDEN or palette.of(b.color))
 		end
 		audio.play("honk")
 	elseif t == "no_bay" then
@@ -649,18 +620,18 @@ function M:delete()
 	end
 	for _, v in pairs(self.buses) do go.delete(v.root, true) end
 	self.buses, self.movers = {}, {}
-	for i in ipairs(self.bays) do tile.delete(self.bays[i]); tile.delete(self.bay_ads[i]) end
-	for _, g in ipairs(self.garages) do if go.exists(g) then go.delete(g) end end
-	for _, gl in ipairs(self.garage_labels) do tile.delete(gl) end
-	for _, b in ipairs(self.barriers) do if go.exists(b) then go.delete(b) end end
-	clear_park_props(self)
-	for _, t in ipairs(self.belt_tracks) do tile.delete(t) end
-	for _, list in pairs(self.belt_ghosts) do
-		for _, t in ipairs(list) do tile.delete(t) end
+	for i in ipairs(self.bays) do tile.delete(self.bays[i]); tile.delete(self.bay_marks[i]) end
+	for i, g in ipairs(self.garages) do
+		if go.exists(g) then go.delete(g) end
+		tile.delete(self.garage_labels[i])
+		for _, chip in ipairs(self.garage_chips[i]) do tile.delete(chip) end
 	end
-	for _, t in ipairs({ self.park_bg, self.lot_bg, self.lot_bg2, self.lot_border, self.lot, self.pier, self.pier_rim, self.road_rings[1], self.road_rings[2] }) do
-		tile.delete(t)
+	for _, list in ipairs(self.blocks) do
+		for _, id in ipairs(list) do if go.exists(id) then go.delete(id) end end
 	end
+	for _, s in ipairs(self.spots) do tile.delete(s.t) end
+	clear_props(self)
+	self.air:delete()
 end
 
 return M

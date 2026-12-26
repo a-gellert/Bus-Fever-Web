@@ -17,23 +17,31 @@
 
 ## Скриншоты для карточки
 
-Локализованные скриншоты реального геймплея лежат в `docs/store/screenshots/<lang>/` для каждого языка (`de`, `en`, `es`, `ru`, `tr`):
+Все кадры сняты в самой игре, PNG 1080×1920 и 1920×1080.
 
-- `1080x1920/` — 4 вертикальных скриншота (9:16) для мобильной версии;
-- `1920x1080/` — 4 горизонтальных скриншота (16:9) для десктопа.
+**Универсальные, без букв и цифр** — `docs/store/screenshots/universal/`, по 5 штук каждого размера. Подходят для любого языка:
 
-Сцены одинаковые для всех языков и обеих ориентаций:
+1. `01_park.png` — парк, очередь сердцем;
+2. `02_beach.png` — пляж, стоянка ёлочкой;
+3. `03_sakura.png` — сад сакуры, автобусы кругами;
+4. `04_candy.png` — сладкая страна;
+5. `05_night.png` — ночной город.
 
-1. `01_start.png` — уровень 1, обучение: локализованная подсказка и рука-указатель.
-2. `02_gameplay.png` — уровень 13 в динамике: автобусы на остановке, пассажиры садятся, все бонусы открыты.
-3. `03_booster.png` — уровень 13, окно нового бонуса «Микс» с локализованным описанием.
-4. `04_late.png` — уровень 34: плотная парковка, длинные автобусы, гаражи, скрытые цвета и барьеры.
+**С интерфейсом на языке карточки** — `docs/store/screenshots/<lang>/` для `de`, `en`, `es`, `ru`, `tr`, по 4 штуки каждого размера:
 
-Все изображения — PNG 1080×1920 или 1920×1080 (длинная сторона 1920 px в пределах требований Яндекса 1280–2560), чистый игровой кадр без рекламных плашек. Пересобрать после изменений интерфейса или сцен:
+1. `01_start.png` — уровень 4, начало;
+2. `02_gameplay.png` — уровень 28 в динамике, пассажиры садятся;
+3. `03_booster.png` — уровень 13, окно нового бонуса «Микс»;
+4. `04_late.png` — уровень 37, ночной город.
+
+Переснять после изменений:
 
 ```sh
-node tools/web_screenshots.js <bundle dir> docs/store/screenshots
+python tools/build.py --debug
+node tools/web_screenshots.js dist/debug docs/store/screenshots
 ```
+
+Автобусы на кадре могут наехать друг на друга. Тогда снять серию с `--burst=5` в другую папку и выбрать удачный кадр.
 
 ## Лимиты полей (Консоль Яндекс Игр)
 
@@ -42,11 +50,11 @@ node tools/web_screenshots.js <bundle dir> docs/store/screenshots
 | Название | до 50 символов, с заглавной буквы, без CAPS и слов «free»/«бесплатно» | 30–43 символов; к названию добавлен локализованный слоган «Отсортируй пассажиров» и его переводы. Название в карточке должно совпадать с названием на обложке, в промо и в игре (п. 5.1.3) |
 | Короткое описание | до 70 символов, с заглавной буквы, без названия игры, слов «бесплатная»/«на русском языке» и кавычек вокруг всего текста | 54–67 символов |
 | Описание для поисковиков | 50–160 символов, начинается с ключевого слова, есть выгода и призыв к действию, заканчивается `.` или `!`, без символов `( = / \ + _` | 117–137 символов |
-| Описание | 100–1000 символов | 961–992 символов |
+| Описание | 100–1000 символов | 863–996 символов |
 | Как играть | 100–1000 символов | 895–982 символов |
 | Ключевые слова | до 100 символов, только строчные, через запятую | 81–99 символов |
 
-Тексты описывают актуальную игру для браузера Яндекс Игр: парковочная головоломка с автобусами и пассажирами, бесконечная кампания, автобусы на 16 и 40 мест, лимузины, гаражи с лентами, скрытые цвета, барьеры, автобусы, поворачивающиеся на 90° после чужого выезда, бонусы VIP / «Сортировка» / «Микс», монеты и дополнительные места. Упоминаний скачивания и установки нет — игра запускается в браузере.
+Тексты описывают актуальную игру для браузера Яндекс Игр: парковочная головоломка с автобусами и пассажирами, бесконечная кампания, автобусы на 16 и 40 мест, лимузины, гаражи, скрытые цвета, барьеры, автобусы, которые разворачиваются после чужого выезда, восемь мест, бонусы VIP / «Сортировка» / «Микс», монеты и дополнительные места. Упоминаний скачивания и установки нет — игра запускается в браузере.
 
 Название локализовано и включает слоган: «Автобусная лихорадка. Отсортируй пассажиров», «Bus Fever. Sort the Passengers», «Otobüs Ateşi. Yolcuları Sırala», «Busfieber. Sortiere die Fahrgäste», «Fiebre del autobús. Ordena a los pasajeros». В «Описании» и «Как играть» оно везде используется полностью, в кавычках, без сокращения. В «Коротком описании» и «Описании для SEO» название намеренно не дублируется — этого требуют правила Яндекс Игр для этих полей. По п. 5.1.3 название в карточке должно совпадать с названием на обложке, в промо-материалах и в игре — при смене названия обновите обложку и при необходимости экран/название в игре.
 
@@ -72,11 +80,11 @@ node tools/web_screenshots.js <bundle dir> docs/store/screenshots
 
 | Язык | Название (≤50) | Короткое (≤70) | SEO (50–160) | Описание (100–1000) | Как играть (100–1000) | Ключевые слова (≤100) |
 |---|---|---|---|---|---|
-| Deutsch (de) | 33/50 | 60/70 | 136/160 | 992/1000 | 971/1000 | 81/100 |
-| English (en) | 30/50 | 65/70 | 117/160 | 961/1000 | 902/1000 | 94/100 |
-| Español (es) | 42/50 | 66/70 | 137/160 | 984/1000 | 982/1000 | 99/100 |
-| Русский (ru) | 43/50 | 67/70 | 136/160 | 991/1000 | 932/1000 | 94/100 |
-| Türkçe (tr) | 30/50 | 54/70 | 121/160 | 977/1000 | 895/1000 | 95/100 |
+| Deutsch (de) | 33/50 | 60/70 | 136/160 | 956/1000 | 971/1000 | 81/100 |
+| English (en) | 30/50 | 65/70 | 117/160 | 919/1000 | 902/1000 | 94/100 |
+| Español (es) | 42/50 | 66/70 | 137/160 | 996/1000 | 982/1000 | 99/100 |
+| Русский (ru) | 43/50 | 67/70 | 136/160 | 936/1000 | 932/1000 | 94/100 |
+| Türkçe (tr) | 30/50 | 54/70 | 121/160 | 863/1000 | 895/1000 | 95/100 |
 
 ---
 
@@ -88,18 +96,18 @@ node tools/web_screenshots.js <bundle dir> docs/store/screenshots
 Busfieber. Sortiere die Fahrgäste
 ```
 
-### Описание (992/1000)
+### Описание (956/1000)
 
 ```text
-Willkommen bei "Busfieber. Sortiere die Fahrgäste" — einem farbenfrohen Rätselspiel um volle Parkplätze und bunte Fahrgäste.
+In "Busfieber. Sortiere die Fahrgäste" haben sich die Busse gegenseitig zugeparkt, und an der Haltestelle wartet schon eine bunte Schlange.
 
-Tippe auf einen Bus mit freier Ausfahrt: Er fährt zur Haltestelle, und Fahrgäste in seiner Farbe nehmen Platz. Ein voller Bus fährt ab und gibt seinen Platz frei — lass die Haltestelle nur nicht mit falschen Farben volllaufen!
+Tippe auf einen Bus, der freie Fahrt hat. Er hält an der Haltestelle, und Fahrgäste seiner Farbe springen hinein. Ein voller Bus fährt ab und macht seinen Platz frei. Plätze sind knapp: Stehen dort die falschen Farben, geht es nicht weiter.
 
-In der endlosen Kampagne warten immer kniffligere Level: lange Busse mit 16 und 40 Plätzen, Limousinen, Garagen mit Förderband, versteckte Farben, Absperrungen und Busse, die sich nach jeder Abfahrt eines anderen Busses um 90° drehen.
+Geparkt wird im Kreis, im Fischgrätmuster, als Herz, als Stern und in rund zwanzig weiteren Formen. Später kommen Busse mit 40 Plätzen, Limousinen, Garagen mit Ersatzbussen, Busse in unbekannter Farbe, Zäune und Busse, die nach jeder Abfahrt wenden.
 
-Booster helfen, wenn es knifflig wird: VIP schickt jeden Bus trotz Blockade, Sortieren stellt Fahrgäste mit Sitzplatz nach vorn, Mischen tauscht die Farben geparkter Busse. Für Münzen aus geschafften Leveln holst du dir Booster und Extra-Plätze.
+Alle fünf Level wechselt der Ort: Park, Strand, Herbstwald, Kirschgarten, Wüste, Winterdorf, Zuckerland, Stadt bei Nacht.
 
-Spiele im Browser am Computer oder Smartphone, im Hoch- oder Querformat und ohne Installation. Jedes Level ist ohne Booster lösbar, Level 1 startet sofort!
+Festgefahren? VIP holt auch einen blockierten Bus heraus. Sortieren lässt die vor, deren Bus schon wartet. Mischen tauscht die Farben auf dem Parkplatz. Jedes Level ist auch ohne Booster zu schaffen.
 ```
 
 ### Короткое описание (60/70)
@@ -148,18 +156,18 @@ bus spiel, busfieber, busrätsel, casual spiel, logikspiel, sortiere die fahrgä
 Bus Fever. Sort the Passengers
 ```
 
-### Описание (961/1000)
+### Описание (919/1000)
 
 ```text
-Welcome to "Bus Fever. Sort the Passengers" — a bright puzzle game about packed parking lots and colorful passengers.
+In "Bus Fever. Sort the Passengers" the buses have boxed each other in, and a line of colorful passengers is already waiting at the stop.
 
-Tap a bus with a clear way out: it drives to the stop and passengers of its color hop aboard. A full bus leaves and frees a parking slot — just don't let the stop fill up with the wrong colors!
+Tap a bus with a clear way out. It pulls up at the stop, and passengers of its color jump in. A full bus drives off and frees its spot. Spots are few: fill them with the wrong colors and the line stops moving.
 
-Enjoy an endless campaign with levels that keep getting trickier. Long 16- and 40-seat party buses, limousines, garages with conveyor belts and hidden colors await, along with barriers and switching buses that turn 90° every time another bus leaves.
+Parking lots come in circles, herringbones, hearts, stars and about twenty more shapes. Later you will meet 40-seat buses, limousines, garages with spare buses, buses of an unknown color, fences, and buses that turn around every time another one leaves.
 
-When you get stuck, boosters help: VIP sends any bus even when blocked, Sort moves passengers with seats to the front, and Mix shuffles colors of parked buses. Completed levels pay coins to spend on boosters and extra parking slots.
+The place changes every five levels: park, beach, autumn forest, blossom garden, desert, snowy town, candy land, night city.
 
-Play in your browser on desktop or mobile, in portrait or landscape, with no install. Every level can be solved without boosters, and level one starts right away!
+Stuck? VIP takes out any bus, even a blocked one. Sort brings forward the passengers whose bus is waiting. Mix shuffles the colors on the lot. You can also finish every level without them.
 ```
 
 ### Короткое описание (65/70)
@@ -208,18 +216,18 @@ bus fever, bus game, bus puzzle, casual game, color match, parking puzzle, sort 
 Fiebre del autobús. Ordena a los pasajeros
 ```
 
-### Описание (984/1000)
+### Описание (996/1000)
 
 ```text
-Bienvenido a "Fiebre del autobús. Ordena a los pasajeros", un colorido rompecabezas con estacionamientos llenos de autobuses y pasajeros de colores.
+En "Fiebre del autobús. Ordena a los pasajeros" los autobuses se han cerrado el paso unos a otros y en la parada ya espera una fila de colores.
 
-Toca un autobús con la salida libre: llegará a la parada y los pasajeros de su color se sentarán. Al llenarse, se marcha y libera su plaza. ¡Que la parada no se llene de colores equivocados!
+Toca un autobús que tenga la salida libre. Llega a la parada y suben los pasajeros de su color. Cuando se llena, se va y deja su plaza. Hay pocas plazas: si las ocupas con otros colores, la fila se para.
 
-Te espera una campaña sin fin con niveles cada vez más difíciles: autobuses de 16 y 40 asientos, limusinas, garajes con cinta transportadora, colores ocultos, barreras y autobuses que giran 90° cuando sale otro.
+Los autobuses aparcan en círculo, en espiga, en forma de corazón, de estrella y de unas veinte figuras más. Luego llegan los de 40 asientos, limusinas, garajes con autobuses de reserva, autobuses de color desconocido, vallas y otros que dan media vuelta cada vez que sale uno.
 
-Si te bloqueas, los potenciadores ayudan: VIP envía cualquier autobús aunque esté bloqueado, Ordenar adelanta a los pasajeros con asiento y Mezclar cambia de color los autobuses estacionados. Cada nivel superado da monedas para potenciadores y plazas extra.
+Cada cinco niveles cambia el lugar: parque, playa, bosque de otoño, jardín de cerezos, desierto, pueblo nevado, país de los dulces, ciudad de noche.
 
-Juega en el navegador en tu computadora o móvil, en vertical u horizontal y sin instalar nada. Todos los niveles se resuelven sin potenciadores, ¡y el nivel 1 empieza ya!
+¿Sin salida? VIP saca cualquier autobús, aunque esté bloqueado. Ordenar adelanta a quienes ya tienen su autobús en la parada. Mezclar cambia los colores del aparcamiento. Todos los niveles se pueden superar sin ayudas.
 ```
 
 ### Короткое описание (66/70)
@@ -268,18 +276,18 @@ autobuses, fiebre del autobús, juego casual, ordena a los pasajeros, pasajeros,
 Автобусная лихорадка. Отсортируй пассажиров
 ```
 
-### Описание (991/1000)
+### Описание (936/1000)
 
 ```text
-Добро пожаловать в "Автобусная лихорадка. Отсортируй пассажиров" — яркую головоломку о парковке автобусов и пассажирах.
+В игре "Автобусная лихорадка. Отсортируй пассажиров" автобусы заперли друг друга на стоянке, а к остановке уже тянется разноцветная очередь.
 
-Нажимайте на автобус, которому ничто не мешает выехать: он подъедет к остановке, и пассажиры его цвета займут места. Полный автобус уедет и освободит место. Не дайте остановке заполниться автобусами неподходящих цветов!
+Нажмите на автобус, которому ничто не мешает выехать. Он встанет на остановку, и в него запрыгнут пассажиры того же цвета. Полный автобус уезжает и освобождает место. Мест мало: займёте их не теми цветами, и очередь встанет.
 
-Впереди бесконечная кампания, где уровни становятся всё сложнее: длинные автобусы на 16 и 40 мест, лимузины, гаражи с лентами, скрытые цвета, барьеры и автобусы, которые поворачиваются на 90° после каждого выезда другой машины.
+Стоянки выложены кругами, ёлочкой, сердцем, звездой и ещё в двух десятках форм. Дальше встретятся автобусы на 40 мест, лимузины, гаражи с запасными машинами, автобусы неизвестного цвета, заборы и автобусы, которые разворачиваются после каждого чужого выезда.
 
-В трудный момент помогут бонусы: VIP отправит даже заблокированный автобус, «Сортировка» выведет нужных пассажиров вперёд, а «Микс» поменяет цвета автобусов на стоянке. За пройденные уровни дают монеты — их можно тратить на бонусы и дополнительные места.
+Каждые пять уровней меняется место: парк, пляж, осенний лес, сад сакуры, пустыня, зимний городок, сладкая страна, ночной город.
 
-Играйте в браузере на компьютере или телефоне в портретной или альбомной ориентации — без установки. Каждый уровень проходится без бонусов, а первый стартует сразу!
+Застряли? VIP вывезет даже запертый автобус, «Сортировка» поставит вперёд тех, кого уже ждёт автобус, «Микс» перемешает цвета на стоянке. Любой уровень можно пройти и без бонусов.
 ```
 
 ### Короткое описание (67/70)
@@ -328,18 +336,18 @@ autobuses, fiebre del autobús, juego casual, ordena a los pasajeros, pasajeros,
 Otobüs Ateşi. Yolcuları Sırala
 ```
 
-### Описание (977/1000)
+### Описание (863/1000)
 
 ```text
-"Otobüs Ateşi. Yolcuları Sırala" oyununa hoş geldiniz: kalabalık otoparklar ve renkli yolcularla dolu parlak bir bulmaca.
+"Otobüs Ateşi. Yolcuları Sırala" oyununda otobüsler otoparkta birbirinin yolunu kapatmış, durakta ise renkli bir kuyruk bekliyor.
 
-Yolu açık olan otobüse dokunun: durağa gelir ve onun rengindeki yolcular koltuklara yerleşir. Dolan otobüs ayrılıp park yerini boşaltır — yeter ki durak yanlış renklerle dolmasın!
+Yolu açık olan otobüse dokunun. Durağa yanaşır, aynı renkteki yolcular içine atlar. Dolan otobüs gider ve yerini boşaltır. Yer az: durağı yanlış renklerle doldurursanız kuyruk ilerlemez.
 
-Sizi giderek zorlaşan sonsuz bir kampanya bekliyor: 16 ve 40 kişilik uzun otobüsler, limuzinler, konveyör bantlı garajlar, gizli renkler, bariyerler ve başka bir otobüs her ayrıldığında 90° dönen otobüsler.
+Otoparklar daire, balıksırtı, kalp, yıldız ve yirmi kadar başka şekilde dizilir. İlerledikçe 40 kişilik otobüsler, limuzinler, yedek otobüslü garajlar, rengi gizli otobüsler, çitler ve her çıkıştan sonra geri dönen otobüsler gelir.
 
-Zorlandığınızda bonuslar yardımcı olur: VIP engellenmiş olsa bile herhangi bir otobüsü gönderir, Sırala koltuğu olan yolcuları öne alır, Karıştır ise park halindeki otobüslerin renklerini değiştirir. Tamamlanan seviyeler altın kazandırır; altınları bonuslara ve ekstra park yerlerine harcayabilirsiniz.
+Her beş seviyede bir yer değişir: park, plaj, sonbahar ormanı, sakura bahçesi, çöl, karlı kasaba, şeker ülkesi, gece şehri.
 
-Bilgisayarda veya telefonda tarayıcıdan, dikey ya da yatay ekranda kurulum olmadan oynayın. Her seviye bonus kullanmadan da çözülebilir; ilk seviye hemen başlar!
+Takıldınız mı? VIP, yolu kapalı otobüsü bile çıkarır. Sırala, otobüsü bekleyen yolcuları öne alır. Karıştır, otoparktaki renkleri karıştırır. Her seviye bonus kullanmadan da geçilebilir.
 ```
 
 ### Короткое описание (54/70)
@@ -384,8 +392,8 @@ otobüs ateşi, otobüs bulmacası, otobüs oyunu, park bulmacası, renk eşleş
 
 - [ ] Название для каждого языка (`Busfieber. Sortiere die Fahrgäste`, `Bus Fever. Sort the Passengers`, `Fiebre del autobús. Ordena a los pasajeros`, `Автобусная лихорадка. Отсортируй пассажиров`, `Otobüs Ateşi. Yolcuları Sırala`) совпадает на обложке, иконке и скриншотах и не занято в каталоге.
 - [ ] В «Описании» и «Как играть» название использовано полностью, в кавычках; в «Коротком описании» и SEO его нет.
-- [ ] Иконка 512×512 PNG, обложка 800×470 PNG, минимум 2 скриншота для десктопа (16:9) и минимум 2 для мобильных (9:16 или 16:9).
+- [ ] Иконка 512×512 PNG (`docs/store/icon_512.png`), обложка 800×470 PNG (`docs/store/cover_800x470.png`), минимум 2 скриншота для десктопа (16:9) и минимум 2 для мобильных (9:16 или 16:9).
 - [ ] Горизонтальное видео геймплея (16:9, MP4, до 28 с) — обязательное поле.
 - [ ] Языки карточки и игры: de, en, es, ru, tr.
-- [ ] Скриншоты загружены для каждого языка: по 4 вертикальных 1080×1920 и по 4 горизонтальных 1920×1080 из `docs/store/screenshots/<lang>/`.
+- [ ] Скриншоты загружены: 5 универсальных из `docs/store/screenshots/universal/` или по 4 на каждый язык из `docs/store/screenshots/<lang>/`, в обоих размерах.
 - [ ] Возрастной рейтинг 0+, категории «Головоломки» и «Казуальные».

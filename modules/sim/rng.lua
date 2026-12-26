@@ -8,7 +8,9 @@ local MOD = 2147483647
 function M.new(seed)
 	local s = math.floor(math.abs(seed or 1)) % MOD
 	if s == 0 then s = 1 end
-	return setmetatable({ s = s }, M)
+	-- "* 1.0" keeps the state a float where Lua has integers: fengari's are 32-bit and s * 16807 wraps,
+	-- so tests and tuning used to run on levels the browser never shows
+	return setmetatable({ s = s * 1.0 }, M)
 end
 
 -- float in [0, 1)

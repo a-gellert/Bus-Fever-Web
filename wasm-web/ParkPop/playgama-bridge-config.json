@@ -1,24 +1,28 @@
 {
-    "$schema": "https://bridge.playgama.com/v2/stable/schema.json",
-    "sendAnalyticsEvents": true,
-    "platforms": {
-        "yandex": {
-            "useSignedData": false,
-            "sendAnalyticsEvents": false
-        }
-    },
-    "device": {
-        "useBuiltInOrientationPopup": false,
-        "supportedOrientations": ["portrait", "landscape"]
-    },
-    "leaderboards": [
-        {
-            "id": "bus",
-            "isMain": true,
-            "yandex": "bus"
-        }
-    ],
-    "advertisement": {
-        "useBuiltInErrorPopup": false
+  "$schema": "https://bridge.playgama.com/v2/stable/schema.json",
+  "sendAnalyticsEvents": true,
+  "platforms": {
+    "yandex": {
+      "useSignedData": false,
+      "sendAnalyticsEvents": false
     }
+  },
+  "device": {
+    "useBuiltInOrientationPopup": false,
+    "supportedOrientations": [
+      "portrait",
+      "landscape"
+    ]
+  },
+  "leaderboards": [
+    {
+      "id": "bus",
+      "isMain": true,
+      "yandex": "bus"
+    }
+  ],
+  "advertisement": {
+    "useBuiltInErrorPopup": false
+  },
+  "disableLoadingLogo": true
 }

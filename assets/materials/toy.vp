@@ -1,0 +1,27 @@
+#version 140
+
+// Instanced: every bus, passenger and tree of one model goes in one draw call, whatever its colour.
+
+in highp vec4 position;
+in mediump vec3 normal;
+in mediump vec4 color;
+in highp mat4 mtx_world;
+in mediump vec4 tint;
+
+out mediump vec3 var_normal;
+out mediump vec4 var_color;
+out mediump vec4 var_tint;
+
+uniform vs_uniforms
+{
+    highp mat4 mtx_view;
+    highp mat4 mtx_proj;
+};
+
+void main()
+{
+    var_normal = normalize(mat3(mtx_world) * normal);
+    var_color = color;
+    var_tint = tint;
+    gl_Position = mtx_proj * (mtx_view * (mtx_world * vec4(position.xyz, 1.0)));
+}

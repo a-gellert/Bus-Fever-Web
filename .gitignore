@@ -5,3 +5,5 @@
 Thumbs.db
 /tools/node_modules
 /tools/.tune.log
+/dist
+__pycache__/

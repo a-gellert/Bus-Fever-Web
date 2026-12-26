@@ -1,24 +1,39 @@
--- 3D diorama world pass + 2D orthographic HUD pass.
--- World ground uses flat painter order, 3D meshes use depth test, world overlays sit on top,
--- and HUD renders crisp in screen-space pixel coordinates.
+-- 3D toy world, then the interface on top.
+-- World: ground, walkway and road marks are painted flat in a fixed order; the models drop flat shadows on
+-- them and are drawn with depth; signs, counters and effects go above. Interface: window pixels.
 local camera3d = require("modules.view.camera3d")
 
-local CLEAR = vmath.vector4(0.82, 0.86, 0.91, 1) -- cool slate horizon
+local IDENTITY = vmath.matrix4()
 
 function init(self)
-	self.ground_bg = render.predicate({ "ground_bg" })
-	self.ground_mid = render.predicate({ "ground_mid" })
+	self.ground = render.predicate({ "ground" })
+	self.ribbon = render.predicate({ "ribbon" })
 	self.tile = render.predicate({ "tile" })
 	self.model = render.predicate({ "model" })
 	self.overlay = render.predicate({ "overlay" })
 	self.particle = render.predicate({ "particle" })
 	self.hud = render.predicate({ "hud" })
 	self.shake = 0
+	self.shadows = true
+	self.light = render.constant_buffer()
+	self.shadow = render.constant_buffer()
 	self.clear = {
-		[graphics.BUFFER_TYPE_COLOR0_BIT] = CLEAR,
+		[graphics.BUFFER_TYPE_COLOR0_BIT] = vmath.vector4(0.55, 0.80, 0.40, 1),
 		[graphics.BUFFER_TYPE_DEPTH_BIT] = 1,
 		[graphics.BUFFER_TYPE_STENCIL_BIT] = 0,
 	}
+end
+
+local function draw_shadows(self)
+	-- the stencil lets every pixel darken once, however many shadows meet there
+	render.enable_state(graphics.STATE_STENCIL_TEST)
+	render.set_stencil_mask(0xff)
+	render.set_stencil_func(graphics.COMPARE_FUNC_EQUAL, 0, 0xff)
+	render.set_stencil_op(graphics.STENCIL_OP_KEEP, graphics.STENCIL_OP_KEEP, graphics.STENCIL_OP_INCR)
+	render.enable_material("toy_shadow")
+	render.draw(self.model, { constants = self.shadow })
+	render.disable_material()
+	render.disable_state(graphics.STATE_STENCIL_TEST)
 end
 
 function update(self)
@@ -26,10 +41,10 @@ function update(self)
 	render.set_depth_mask(true)
 	render.set_stencil_mask(0xff)
 	render.clear(self.clear)
+	if w <= 0 or h <= 0 then return end
 	render.set_viewport(0, 0, w, h)
 
-	-- 1. 3D Diorama World Pass
-	local view, proj = camera3d.matrices(w, h)
+	local view, proj, cam = camera3d.matrices(w, h)
 	if self.shake > 0.3 then
 		local sx = (math.random() * 2 - 1) * self.shake
 		local sy = (math.random() * 2 - 1) * self.shake
@@ -40,32 +55,42 @@ function update(self)
 	end
 	render.set_view(view)
 	render.set_projection(proj)
+	self.light.eye_dir = vmath.vector4(cam.fzx, cam.fzy, cam.fzz, 0)
 
-	render.disable_state(graphics.STATE_STENCIL_TEST)
-	render.disable_state(graphics.STATE_CULL_FACE)
-	render.enable_state(graphics.STATE_BLEND)
 	render.set_blend_func(graphics.BLEND_FACTOR_SRC_ALPHA, graphics.BLEND_FACTOR_ONE_MINUS_SRC_ALPHA)
-
-	-- Ground plane sprites in strict layer order (bg -> mid curbs/road/lot -> top walkway/bays/shadows)
-	render.set_depth_mask(false)
+	render.disable_state(graphics.STATE_CULL_FACE)
+	render.disable_state(graphics.STATE_STENCIL_TEST)
 	render.disable_state(graphics.STATE_DEPTH_TEST)
-	render.draw(self.ground_bg)
-	render.draw(self.ground_mid)
+	render.disable_state(graphics.STATE_BLEND)
+	render.set_depth_mask(false)
+	render.draw(self.ground)
+	render.enable_state(graphics.STATE_BLEND)
 	render.draw(self.tile)
 
-	-- True 3D meshes (buses, passengers, garages, barriers, park props)
+	render.disable_state(graphics.STATE_BLEND)
 	render.set_depth_mask(true)
 	render.enable_state(graphics.STATE_DEPTH_TEST)
-	render.draw(self.model)
+	render.draw(self.ribbon, { constants = self.light })
 
-	-- World-space overlays (bus roof arrows, world counts, sparks, puffs)
 	render.set_depth_mask(false)
+	render.disable_state(graphics.STATE_DEPTH_TEST)
+	render.enable_state(graphics.STATE_BLEND)
+	if self.shadows then draw_shadows(self) end
+
+	render.disable_state(graphics.STATE_BLEND)
+	render.enable_state(graphics.STATE_CULL_FACE)
+	render.set_cull_face(graphics.FACE_TYPE_BACK)
+	render.set_depth_mask(true)
 	render.enable_state(graphics.STATE_DEPTH_TEST)
+	render.draw(self.model, { constants = self.light })
+	render.disable_state(graphics.STATE_CULL_FACE)
+
+	render.set_depth_mask(false)
+	render.enable_state(graphics.STATE_BLEND)
 	render.draw(self.overlay)
 	render.draw(self.particle)
 
-	-- 2. Orthographic 2D HUD Pass (header, buttons, coins, popups, hand)
-	render.set_view(vmath.matrix4())
+	render.set_view(IDENTITY)
 	render.set_projection(vmath.matrix4_orthographic(0, w, 0, h, -1, 1))
 	render.disable_state(graphics.STATE_DEPTH_TEST)
 	render.draw(self.hud)
@@ -75,5 +100,14 @@ end
 function on_message(self, message_id, message)
 	if message_id == hash("shake") then
 		self.shake = math.max(self.shake, message.amount or 4)
+	elseif message_id == hash("theme") then
+		-- light of the location, see modules/view/board_view.lua
+		for _, name in ipairs({ "sun_dir", "sun_color", "sky_color", "bounce_color" }) do self.light[name] = message[name] end
+		local d = message.sun_dir
+		self.shadow.shadow_dir = vmath.vector4(-d.x / d.z, -d.y / d.z, 0, 0)
+		self.shadow.shadow_color = message.shadow_color
+		self.clear[graphics.BUFFER_TYPE_COLOR0_BIT] = message.clear_color
+	elseif message_id == hash("shadows") then
+		self.shadows = message.on
 	end
 end

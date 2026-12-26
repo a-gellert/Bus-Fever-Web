@@ -17,7 +17,7 @@ local st = rules.new(blocked)
 T.ok(not rules.exit_check(st, 1), "barrier blocks exit")
 T.eq(#rules.free_buses(st), 0, "free_buses sees the barrier")
 
--- Switching bus turns 90 degrees whenever another bus is sent out
+-- Switching bus turns around whenever another bus is sent out
 local turning = {
 	lot = { w = 8, h = 8 },
 	bays = { open = 2 },
@@ -30,7 +30,7 @@ local turning = {
 local s2 = rules.new(turning)
 local before = s2.buses[2].box.angle
 rules.send(s2, 1, 1)
-T.ok(math.abs(s2.buses[2].box.angle - (before + PI / 2)) < 1e-6, "turner rotates")
+T.ok(math.abs(s2.buses[2].box.angle - (before + PI)) < 1e-6, "turner turns around")
 
 -- Clear spots frees every bay but leaves the passenger queue untouched
 local s3 = rules.new(turning)

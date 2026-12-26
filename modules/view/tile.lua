@@ -1,12 +1,10 @@
--- Tile helper: supports three render layers:
---   "ground" (default): /level#panel_factory & #tile_factory (flat on z=0 ground plane)
---   "overlay":          /level#overlay_panel_factory & #overlay_tile_factory (above 3D models in 3D space)
---   "hud":              /level#hud_panel_factory & #hud_tile_factory (2D orthographic screen HUD)
+-- Tile helper: flat pictures and labels in three layers:
+--   "ground" (default): on the ground, under the 3D models
+--   "overlay":          above the models, in the same 3D space
+--   "hud":              the interface, in window pixels
 local M = {}
 
 local FACTORIES = {
-	bg      = { panel = "/level#bg_panel_factory",      tile = "/level#bg_tile_factory" },
-	mid     = { panel = "/level#mid_panel_factory",     tile = "/level#mid_tile_factory" },
 	ground  = { panel = "/level#panel_factory",         tile = "/level#tile_factory" },
 	overlay = { panel = "/level#overlay_panel_factory", tile = "/level#overlay_tile_factory" },
 	hud     = { panel = "/level#hud_panel_factory",     tile = "/level#hud_tile_factory" },
@@ -14,27 +12,20 @@ local FACTORIES = {
 local FONT_PX = 40
 M.MIN_TEXT = 12
 
+-- Pictures stretched by 9 slices (tools/gen_sprites.js): the corners grow with the panel up to MAX_CORNER
 local PANELS = {
 	round = true, ui_card = true, ui_card_off = true, ui_pill = true,
-	ui_modal = true, ui_modal_head = true, ui_btn_green = true,
-	ui_btn_grey = true, ui_btn_gold = true,
+	ui_modal = true, ui_modal_head = true, ui_btn_green = true, ui_btn_red = true,
+	ui_btn_grey = true, ui_btn_gold = true, ui_bar = true, ui_bar_fill = true,
+	slot = true, slot_vip = true, slot_locked = true, spot = true,
 }
+local PANEL_PX = 128
+M.max_panel = 128 -- a panel larger than this keeps the corners of this size (set from the layout)
 
-local SIZES = {
-	slot = { 32, 96 }, slot_vip = { 32, 96 }, slot_locked = { 32, 96 },
-	garage = 64, backdrop = { 4, 256 }, ring = 64, hand = 64, spark = 16,
-	icon_vip = 128, icon_arrange = 128, icon_jumble = 128,
-	icon_restart = 64, icon_lock = 64, icon_ad = 64, icon_leaderboard = 64, disc = 64, ui_badge = 64,
-	icon_sound = 64, icon_mute = 64, star = 96, stop = { 96, 128 },
-	bar = { 64, 16 }, ui_bar = { 64, 16 }, barrier = 64, coin = 96, belt = { 64, 32 },
-	bus_s = { 64, 36 }, bus_m = { 96, 36 }, bus_l = { 128, 36 },
-	bus_xl = { 192, 36 }, bus_limo = { 160, 36 },
-}
+local SIZES = { spark = 32, puff = 64, leaf = 48, petal = 48, icon_vip = 192, icon_arrange = 192, icon_jumble = 192 }
 
 local function img_size(anim)
-	local s = SIZES[anim] or 64
-	if type(s) == "table" then return s[1], s[2] end
-	return s, s
+	return SIZES[anim] or 128
 end
 
 function M.new(z, anim, layer)
@@ -56,12 +47,15 @@ end
 
 local function size(t, w, h)
 	if not w then
-		go.set(t.sprite, t.panel and "size" or "scale", vmath.vector3(0, 0, 0))
+		go.set(t.sprite, "scale", vmath.vector3(0, 0, 0))
 	elseif t.panel then
-		go.set(t.sprite, "size", vmath.vector3(math.max(w, 2), math.max(h, 2), 0))
+		local k = math.min(w, h, M.max_panel) / PANEL_PX
+		if k <= 0 then k = 0.001 end
+		go.set(t.sprite, "size", vmath.vector3(w / k, h / k, 0))
+		go.set(t.sprite, "scale", vmath.vector3(k, k, 1))
 	else
-		local iw, ih = img_size(t.anim)
-		go.set(t.sprite, "scale", vmath.vector3(w / iw, h / ih, 1))
+		local i = img_size(t.anim)
+		go.set(t.sprite, "scale", vmath.vector3(w / i, h / i, 1))
 	end
 end
 
@@ -81,6 +75,22 @@ function M.text(t, s, px, color)
 	local k = math.max(M.MIN_TEXT, px or 24) / FONT_PX
 	go.set(t.label, "scale", vmath.vector3(k, k, 1))
 	if color then go.set(t.label, "color", color) end
+end
+
+-- Width of a line at a text size of 1
+local font
+function M.text_width(s)
+	if not font then
+		local t = M.new(0, nil, "hud")
+		font = go.get(t.label, "font")
+		M.delete(t)
+	end
+	return resource.get_text_metrics(font, s).width / FONT_PX
+end
+
+-- Dark words on a light window: no outline
+function M.plain(t)
+	go.set(t.label, "outline", vmath.vector4(0, 0, 0, 0))
 end
 
 function M.show(t, visible)

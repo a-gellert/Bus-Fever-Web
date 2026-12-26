@@ -1,33 +1,25 @@
-// Runs tools/tune_levels.lua under fengari and writes modules/meta/level_seeds.lua.
+// Runs tools/tune_levels.lua and writes modules/meta/level_seeds.lua.
 // Levels are split across worker processes (they are CPU-bound and independent).
-// Usage: node tools/tune_levels.js [levels=100]
-const { execFile } = require('child_process');
-const { promisify } = require('util');
+// Usage: node tools/tune_levels.js [levels=200]
 const fs = require('fs');
 const path = require('path');
+const { runLua, pool, root } = require('./lua_runner');
 
-const execFileP = promisify(execFile);
-const root = path.join(__dirname, '..');
-const levels = Math.max(1, parseInt(process.argv[2] || '100', 10));
-const jobs = Math.max(1, Math.min(levels, parseInt(process.env.TUNE_JOBS || '4', 10)));
-
-function chunkSize() { return Math.ceil(levels / jobs); }
+const levels = Math.max(1, parseInt(process.argv[2] || '200', 10));
+const jobs = Math.max(1, parseInt(process.env.TUNE_JOBS || '6', 10));
+const CHUNK = 5; // late levels cost much more than early ones: small chunks keep the workers busy
 
 (async () => {
   const ranges = [];
-  for (let start = 1; start <= levels; start += chunkSize()) {
-    ranges.push({ start, end: Math.min(levels, start + chunkSize() - 1) });
-  }
-  console.log(`tuning ${levels} levels in ${ranges.length} jobs...`);
-  const runs = ranges.map((r) => execFileP(process.execPath, [path.join(__dirname, 'run_tests.js'), 'tools/tune_levels.lua'], {
-    cwd: root,
-    env: { ...process.env, LEVELS: String(levels), START: String(r.start), END: String(r.end) },
-    encoding: 'utf8',
-    maxBuffer: 1 << 26,
-  }));
-  const outputs = await Promise.all(runs);
+  for (let start = 1; start <= levels; start += CHUNK) ranges.push([start, Math.min(levels, start + CHUNK - 1)]);
+  console.log(`tuning ${levels} levels, ${jobs} at once...`);
+  const outputs = await pool(ranges.map(([start, end]) => async () => {
+    const r = await runLua('tools/tune_levels.lua', { LEVELS: String(levels), START: String(start), END: String(end) });
+    if (r.code !== 0) throw new Error(r.out);
+    return r.out.replace(/\r/g, '');
+  }), jobs);
   const seedLines = [];
-  for (const { stdout } of outputs) {
+  for (const stdout of outputs) {
     const [log, file] = stdout.split('----FILE----\n');
     if (log) process.stdout.write(log);
     if (!file) throw new Error('tuner produced no file');
@@ -45,6 +37,6 @@ function chunkSize() { return Math.ceil(levels / jobs); }
   fs.writeFileSync(path.join(root, 'modules/meta/level_seeds.lua'), out);
   console.log(`wrote modules/meta/level_seeds.lua (${seedLines.length} levels)`);
 })().catch((e) => {
-  console.error(e.stderr || e.message || e);
+  console.error(e.message || e);
   process.exit(1);
 });

@@ -21,6 +21,7 @@ M.HAS_VIP_BAY = true
 
 -- Coins (earned per level, spent on booster refills and "+" spots)
 M.COIN_REWARD = 25
+M.COIN_REWARD_LOCATION = 60 -- the last level of a location (view/themes.lua: every 5 levels)
 M.COIN_BOOSTER = 60
 
 -- Timing (seconds) — the sim owns time, the view only animates towards it

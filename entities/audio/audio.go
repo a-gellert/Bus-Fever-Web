@@ -68,3 +68,18 @@ embedded_components {
   "gain: 1.0\n"
   ""
 }
+embedded_components {
+  id: "coins"
+  type: "sound"
+  data: "sound: \"/assets/sounds/coins.wav\"\n"
+  "gain: 0.8\n"
+  ""
+}
+embedded_components {
+  id: "music"
+  type: "sound"
+  data: "sound: \"/assets/sounds/music.ogg\"\n"
+  "looping: 1\n"
+  "gain: 0.32\n"
+  ""
+}
